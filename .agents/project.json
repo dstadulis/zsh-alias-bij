@@ -1,0 +1,18 @@
+{
+  "project_name": "aliases",
+  "language": "zsh",
+  "formal_system": "lean4",
+  "lifter": "none",
+  "allowed_subsystems": [
+    "docs",
+    "specs",
+    "proofs",
+    "src",
+    "tests",
+    "build",
+    "ci",
+    "agents",
+    "nix",
+    "scripts"
+  ]
+}
