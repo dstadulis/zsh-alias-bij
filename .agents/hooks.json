@@ -1,0 +1,54 @@
+{
+  "git-and-forge-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|run_workflow",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/guard-git-workflow.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "trusted-spec-lock": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|run_command|run_workflow",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/guard-trusted-specs.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|run_command|run_workflow",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/guard-trusted-specs.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "clean-working-tree-stop-gate": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./scripts/enforce-clean-git-tree.sh",
+        "timeout": 15
+      }
+    ]
+  }
+}
