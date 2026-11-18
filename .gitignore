@@ -1,0 +1,23 @@
+# Build & language artifacts
+.build/
+build/
+target/
+bin/
+dist/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.zwc
+
+# Lean 4 / Lake build artifacts
+.lake/
+lake-packages/
+
+# OS & editor files
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
