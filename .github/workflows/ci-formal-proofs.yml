@@ -1,0 +1,201 @@
+name: CI — Phased Formal Verification Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  formal-verification-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Enforce TCB, Governance & Phase-Isolation Boundaries
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          if [ -z "${BASE_REF:-}" ] || [[ "$BASE_REF" == -* ]]; then
+            printf 'ERROR: Invalid or option-like BASE_REF: %s\n' "${BASE_REF:-<empty>}" >&2
+            exit 1
+          fi
+          if [ -z "${HEAD_REF:-}" ] || [[ "$HEAD_REF" == -* ]]; then
+            printf 'ERROR: Invalid or option-like HEAD_REF: %s\n' "${HEAD_REF:-<empty>}" >&2
+            exit 1
+          fi
+
+          if [ -n "${PR_BASE_SHA:-}" ]; then
+            if [[ ! "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              printf 'ERROR: Invalid PR_BASE_SHA: %s\n' "$PR_BASE_SHA" >&2
+              exit 1
+            fi
+            BASE_SHA="$(git rev-parse --verify --quiet "${PR_BASE_SHA}^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve PR_BASE_SHA %s\n' "$PR_BASE_SHA" >&2
+              exit 1
+            }
+          else
+            BASE_SHA="$(git rev-parse --verify --quiet "refs/remotes/origin/${BASE_REF}^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve origin/%s\n' "$BASE_REF" >&2
+              exit 1
+            }
+          fi
+
+          if [ -n "${PR_HEAD_SHA:-}" ]; then
+            if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              printf 'ERROR: Invalid PR_HEAD_SHA: %s\n' "$PR_HEAD_SHA" >&2
+              exit 1
+            fi
+            TARGET_HEAD="$(git rev-parse --verify --quiet "${PR_HEAD_SHA}^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve PR_HEAD_SHA %s\n' "$PR_HEAD_SHA" >&2
+              exit 1
+            }
+          else
+            TARGET_HEAD="$(git rev-parse --verify --quiet "HEAD^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve HEAD commit\n' >&2
+              exit 1
+            }
+          fi
+
+          MERGE_BASES="$(git merge-base --all "${BASE_SHA}" "${TARGET_HEAD}")" || {
+            printf 'ERROR: Branch %s shares no common ancestor with %s.\n' "$HEAD_REF" "$BASE_REF" >&2
+            exit 1
+          }
+          if [ -z "$MERGE_BASES" ]; then
+            printf 'ERROR: Branch %s shares no common ancestor with %s.\n' "$HEAD_REF" "$BASE_REF" >&2
+            exit 1
+          fi
+
+          check_changed_path() {
+            local file="$1"
+            [ -z "$file" ] && return 0
+            local file_low
+            file_low="$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]')"
+
+            # 0) Shadow makefiles (GNUmakefile / non-canonical makefile) are forbidden on all branches.
+            if [ "$file_low" = "gnumakefile" ] || [[ "$file_low" == */gnumakefile ]] \
+              || { [ "$file_low" = "makefile" ] && [ "$file" != "Makefile" ]; }; then
+              printf "ERROR: Branch '%s' modified forbidden shadow makefile: %s\n" "$HEAD_REF" "$file" >&2
+              return 1
+            fi
+
+            # 1) Non-spec-* PRs (including issue-*, proof-*, gov-*) must NEVER modify
+            #    specs/ (except exact-case specs/traceability.json) or docs/specs/ (case-insensitive).
+            if [[ "$HEAD_REF" != spec-* ]]; then
+              if { [[ "$file_low" == specs/* ]] && [ "$file" != "specs/traceability.json" ]; } \
+                || [[ "$file_low" == docs/specs/* ]]; then
+                printf "ERROR: Non-spec branch '%s' modified locked Trusted Specification path: %s\n" "$HEAD_REF" "$file" >&2
+                return 1
+              fi
+            fi
+
+            # 2) Non-gov-* PRs (including spec-*, issue-*, proof-*) must NEVER modify
+            #    governance, CI, hooks, or build/toolchain configuration files (case-insensitive).
+            if [[ "$HEAD_REF" != gov-* ]]; then
+              case "$file_low" in
+                .agents/*|.github/*|agents.md|makefile|gnumakefile|*/gnumakefile|lakefile.lean|lakefile.toml|lake-manifest.json|lean-toolchain)
+                  printf "ERROR: Non-governance branch '%s' modified locked Governance/Build TCB path: %s (requires a gov-* branch)\n" "$HEAD_REF" "$file" >&2
+                  return 1
+                  ;;
+              esac
+            fi
+
+            # 3) spec-* PRs are strictly confined to specs/, docs/specs/, docs/architecture/, and tests/vectors/.
+            if [[ "$HEAD_REF" == spec-* ]]; then
+              case "$file" in
+                specs/*|docs/specs/*|docs/architecture/*|tests/vectors/*)
+                  ;;
+                *)
+                  printf "ERROR: Phase 1 spec branch '%s' modified path outside allowed spec scope (specs/, docs/specs/, docs/architecture/, tests/vectors/): %s\n" "$HEAD_REF" "$file" >&2
+                  return 1
+                  ;;
+              esac
+            fi
+
+            # 4) proof-* PRs are strictly confined to proofs/.
+            if [[ "$HEAD_REF" == proof-* ]]; then
+              case "$file" in
+                proofs/*)
+                  ;;
+                *)
+                  printf "ERROR: Phase 2 proof branch '%s' may only modify paths under proofs/ (found: %s)\n" "$HEAD_REF" "$file" >&2
+                  return 1
+                  ;;
+              esac
+            fi
+
+            # 5) issue-* PRs are strictly confined to src/, tests/, scripts/, nix/, README.md, and exact specs/traceability.json.
+            if [[ "$HEAD_REF" == issue-* ]]; then
+              case "$file" in
+                src/*|tests/*|scripts/*|nix/*|README.md|specs/traceability.json)
+                  ;;
+                *)
+                  printf "ERROR: Phase 2 implementation branch '%s' modified path outside allowed issue-* scope (src/, tests/, scripts/, nix/, README.md, specs/traceability.json): %s\n" "$HEAD_REF" "$file" >&2
+                  return 1
+                  ;;
+              esac
+            fi
+
+            return 0
+          }
+
+          STATUS=0
+          for mb in $MERGE_BASES; do
+            while IFS= read -r -d '' changed_file; do
+              if ! check_changed_path "$changed_file"; then
+                STATUS=1
+              fi
+            done < <(git -c core.quotePath=false diff --name-only -z "${mb}" "${TARGET_HEAD}" --)
+          done
+
+          for sha in $(git rev-list "${BASE_SHA}..${TARGET_HEAD}" --); do
+            while IFS= read -r -d '' commit_file; do
+              if ! check_changed_path "$commit_file"; then
+                STATUS=1
+              fi
+            done < <(git -c core.quotePath=false diff-tree --root --no-commit-id --name-only -r -z -m "$sha" --)
+          done
+
+          if ! printf '%s\n' "$HEAD_REF" | grep -Eq '^(spec|issue|proof|gov)-[a-z0-9][a-z0-9._/-]*$'; then
+            printf "ERROR: Branch name '%s' must match '(spec|issue|proof|gov)-<slug>' using safe ASCII characters.\n" "$HEAD_REF" >&2
+            STATUS=1
+          fi
+
+          if [ "$STATUS" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Run Phase-Gated Formal Proof Check (spec-rfc vs proof-strict)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          python3 -c 'import os, sys; bad = [e for e in os.listdir(".") if e.lower() in ("gnumakefile", "makefile") and e != "Makefile"]; sys.exit(("ERROR: Forbidden shadow makefile: " + ",".join(bad)) if bad else 0)'
+
+          if [ "${EVENT_NAME:-}" = "pull_request" ] && { [ "${IS_DRAFT:-false}" = "true" ] || [[ "${HEAD_REF:-}" == spec-* ]]; }; then
+            printf 'Phase 1 Gate: Running make spec-rfc for branch %s (draft=%s)\n' "${HEAD_REF:-}" "${IS_DRAFT:-false}"
+            make -f Makefile spec-rfc
+          else
+            printf 'Phase 2 Merge Gate: Running make proof-strict for event=%s branch=%s\n' "${EVENT_NAME:-}" "${HEAD_REF:-main}"
+            make -f Makefile proof-strict
+          fi

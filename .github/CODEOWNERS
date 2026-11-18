@@ -1,0 +1,24 @@
+# Human-in-the-Loop Gate:
+# Default catch-all rule ensures every file in the repository requires Human TPM approval on GitHub.
+*                       @username
+
+# Explicit Trusted Computing Base (TCB), Conformance Vectors & Governance Paths:
+/docs/specs/            @username
+/docs/architecture/     @username
+/specs/                 @username
+/tests/vectors/         @username
+/.agents/               @username
+/.github/               @username
+/AGENTS.md              @username
+/Makefile               @username
+/GNUmakefile            @username
+/makefile               @username
+/CONTRIBUTING.md        @username
+/README.md              @username
+/LICENSE                @username
+/scripts/               @username
+/nix/                   @username
+/lakefile.lean          @username
+/lakefile.toml          @username
+/lake-manifest.json     @username
+/lean-toolchain         @username

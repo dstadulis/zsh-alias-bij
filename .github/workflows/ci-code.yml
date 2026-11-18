@@ -1,0 +1,150 @@
+name: CI — Code, Commit Hygiene & Drift Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-code-and-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: "Verify Linear History & Commit Hygiene (<subsystem>: <summary>)"
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          if [ -z "${BASE_REF:-}" ] || [[ "$BASE_REF" == -* ]]; then
+            printf 'ERROR: Invalid or option-like BASE_REF: %s\n' "${BASE_REF:-<empty>}" >&2
+            exit 1
+          fi
+          if [ -z "${HEAD_REF:-}" ] || [[ "$HEAD_REF" == -* ]]; then
+            printf 'ERROR: Invalid or option-like HEAD_REF: %s\n' "${HEAD_REF:-<empty>}" >&2
+            exit 1
+          fi
+
+          if [ -n "${PR_BASE_SHA:-}" ]; then
+            if [[ ! "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              printf 'ERROR: Invalid PR_BASE_SHA: %s\n' "$PR_BASE_SHA" >&2
+              exit 1
+            fi
+            BASE_SHA="$(git rev-parse --verify --quiet "${PR_BASE_SHA}^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve PR_BASE_SHA %s\n' "$PR_BASE_SHA" >&2
+              exit 1
+            }
+          else
+            BASE_SHA="$(git rev-parse --verify --quiet "refs/remotes/origin/${BASE_REF}^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve origin/%s\n' "$BASE_REF" >&2
+              exit 1
+            }
+          fi
+
+          if [ -n "${PR_HEAD_SHA:-}" ]; then
+            if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              printf 'ERROR: Invalid PR_HEAD_SHA: %s\n' "$PR_HEAD_SHA" >&2
+              exit 1
+            fi
+            TARGET_HEAD="$(git rev-parse --verify --quiet "${PR_HEAD_SHA}^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve PR_HEAD_SHA %s\n' "$PR_HEAD_SHA" >&2
+              exit 1
+            }
+          else
+            TARGET_HEAD="$(git rev-parse --verify --quiet "HEAD^{commit}" --)" || {
+              printf 'ERROR: Cannot resolve HEAD commit\n' >&2
+              exit 1
+            }
+          fi
+
+          COMMIT_COUNT="$(git rev-list --count "${BASE_SHA}..${TARGET_HEAD}" --)"
+          if [ "$COMMIT_COUNT" -lt 1 ]; then
+            printf 'ERROR: Pull request branch %s has zero commits ahead of %s.\n' "$HEAD_REF" "$BASE_REF" >&2
+            exit 1
+          fi
+
+          MERGE_SHAS="$(git rev-list --merges "${BASE_SHA}..${TARGET_HEAD}" --)"
+          if [ -n "$MERGE_SHAS" ]; then
+            printf 'ERROR: Merge commits are forbidden in pull requests (rebase onto %s):\n%s\n' "$BASE_REF" "$MERGE_SHAS" >&2
+            exit 1
+          fi
+
+          COMMIT_SHAS="$(git rev-list "${BASE_SHA}..${TARGET_HEAD}" --)"
+          for sha in $COMMIT_SHAS; do
+            subject="$(git log -1 --format=%s "$sha" --)"
+            second_line="$(git log -1 --format=%B "$sha" -- | sed -n '2p')"
+            body="$(git log -1 --format=%b "$sha" --)"
+            body_trimmed="$(printf '%s' "$body" | tr -d '[:space:]')"
+
+            printf 'Checking commit %s: %s\n' "$sha" "$subject"
+
+            if ! printf '%s\n' "$subject" | grep -Eq '^[a-z0-9_/-]+: [a-z0-9].*$'; then
+              printf "ERROR: Commit %s subject '%s' does not match '<subsystem>: <lowercase summary>'\n" "$sha" "$subject" >&2
+              exit 1
+            fi
+            subsys="${subject%%: *}"
+            if ! jq -er --arg s "$subsys" '.allowed_subsystems | index($s) != null' .agents/project.json >/dev/null; then
+              printf "ERROR: Commit %s subsystem '%s' is not in .agents/project.json allowed_subsystems\n" "$sha" "$subsys" >&2
+              exit 1
+            fi
+            if [ "${#subject}" -gt 72 ]; then
+              printf "ERROR: Commit %s subject exceeds 72 characters (%d chars): '%s'\n" "$sha" "${#subject}" "$subject" >&2
+              exit 1
+            fi
+            if [[ "$subject" == *. ]] || [[ "$subject" =~ [[:space:]]$ ]]; then
+              printf "ERROR: Commit %s subject must not end with a period or whitespace: '%s'\n" "$sha" "$subject" >&2
+              exit 1
+            fi
+            if [ -n "$second_line" ]; then
+              printf 'ERROR: Commit %s must separate subject and body with a blank line.\n' "$sha" >&2
+              exit 1
+            fi
+            if [ -z "$body_trimmed" ]; then
+              printf 'ERROR: Commit %s must include a non-empty explanatory commit body.\n' "$sha" >&2
+              exit 1
+            fi
+          done
+
+          if ! printf '%s\n' "$HEAD_REF" | grep -Eq '^(spec|issue|proof|gov)-[a-z0-9][a-z0-9._/-]*$'; then
+            printf "ERROR: Branch name '%s' must match '(spec|issue|proof|gov)-<slug>' using safe ASCII characters.\n" "$HEAD_REF" >&2
+            exit 1
+          fi
+
+      - name: Run Security Gates, Build, Lint, Test & Verification Suite
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          python3 -c 'import os, sys; bad = [e for e in os.listdir(".") if e.lower() in ("gnumakefile", "makefile") and e != "Makefile"]; sys.exit(("ERROR: Forbidden shadow makefile: " + ",".join(bad)) if bad else 0)'
+
+          make -f Makefile test-security
+
+          if [ "${EVENT_NAME:-}" = "pull_request" ] && { [ "${IS_DRAFT:-false}" = "true" ] || [[ "${HEAD_REF:-}" == spec-* ]]; }; then
+            make -f Makefile lint
+            make -f Makefile build
+            make -f Makefile test
+            make -f Makefile check-drift
+            make -f Makefile spec-rfc
+          else
+            make -f Makefile check-all
+          fi
