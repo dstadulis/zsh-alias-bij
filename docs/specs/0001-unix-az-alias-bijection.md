@@ -5,7 +5,7 @@
 - **Formal Spec Module**: `specs/UnixAliases/Bijection.lean`
 - **Proof Module**: `proofs/UnixAliases/BijectionProofs.lean`
 - **Conformance Vectors**: `tests/vectors/unix_az_vectors.json`
-- **Implementation Target**: `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`
+- **Implementation Target**: `src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh`
 - **Status**: `Draft (RFC Phase)`
 
 ---
@@ -21,22 +21,39 @@ suffer from shadowing collisions across machines, break portability between
 macOS Homebrew (`g*` GNU coreutils) and Linux/NixOS unprefixed toolchains, and
 silently emit startup output that violates Powerlevel10k Instant Prompt.
 
-This RFC specifies a **single consolidated Oh My Zsh plugin**
-(`src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`) backed by a **machine-checked
-Lean 4 specification** (`specs/UnixAliases/Bijection.lean`) that locks a total,
-collision-free **26-to-26 bijection** between the uppercase ASCII alphabet
-`UpperLetter` (`A`–`Z`) and 26 distinct canonical Unix utilities
-(`CanonicalTool`), partitioned cleanly into:
+This RFC specifies a **single consolidated Oh My Zsh plugin** (`zsh-alias-bij`,
+delivered at `src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh`) backed by a
+**machine-checked Lean 4 specification** (`specs/UnixAliases/Bijection.lean`)
+that locks a total, collision-free **26-to-26 bijection** between the uppercase
+ASCII alphabet `UpperLetter` (`A`–`Z`) and 26 distinct canonical Unix utilities
+(`CanonicalTool`).
+
+Crucially, `zsh-alias-bij` is engineered for **pipeless Zsh pipeline
+composition**, not merely static single-command aliases. The 26 letters are
+formally partitioned as a **disjoint union `7 ⊔ 19 = 26`** across Zsh's two
+independent alias tables:
 
 - **7 command-position starters** (`AliasKind.command`, registered in Zsh
-  `aliases` via `alias <L>='<expansion>'`), and
+  `aliases` via `alias <L>='<expansion>'`) that originate streams, search, or
+  navigate without hijacking mid-line tokens, and
 - **19 global pipe filters and sinks** (`AliasKind.globalPipe`, registered in
-  Zsh `galiases` via `alias -g <L>='<expansion>'`).
+  Zsh `galiases` via `alias -g <L>='<expansion>'`), each prefixed with `"| "`
+  so filters and sinks chain directly via whitespace with zero `|` keystrokes.
 
-With all 26 uppercase letters formally accounted for, composable pipelines read
-like a compact Unix algebra:
+Because the two subsets are provably disjoint (`7 ⊔ 19 = 26`), starters and
+global pipes never silently shadow one another, allowing multi-stage Unix
+pipelines to compose like a compact, pipe-free algebra:
 
 ```zsh
+# Edit clipboard contents in $EDITOR and copy back (clippaste | vipe | clipcopy)
+O V C
+
+# Find files, slice, sort, deduplicate, and count (fd | ghead | gsort | guniq | gwc -l)
+D H S U W
+
+# Extract JSON items from clipboard, sort, deduplicate, and copy back
+O J -r '.items[]' S U C
+
 # Find JSON files, stream contents, extract items, sort, deduplicate, count, page
 D '\.json$' X cat J '.items[]' S U W L
 ```
@@ -49,14 +66,14 @@ D '\.json$' X cat J '.items[]' S U W L
 
 All 26 aliases are delivered through a single, self-contained Oh My Zsh plugin:
 
-- **Canonical plugin path**: `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`
+- **Canonical plugin path**: `src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh`
 - **No multi-file alias fragmentation**: Every alias, cross-platform binary
   resolution rule, `zstyle` opt-out check, and unload hook lives in one audited
   entry file tracked via SHA-256 in `specs/traceability.json`.
 - **Zsh Plugin Standard alignment**: Follows the
   [Zsh Plugin Standard](https://wiki.zshell.dev/community/zsh_plugin_standard)
   for `ZERO` path detection, zero global namespace pollution beyond documented
-  symbols, and deterministic plugin teardown (`zsh_alphabij_plugin_unload`).
+  symbols, and deterministic plugin teardown (`zsh_alias_bij_plugin_unload`).
 
 ### 2.2 Locked 26-to-26 `UpperLetter <-> CanonicalTool` Bijection Table
 
@@ -93,9 +110,12 @@ portable fallback chain:
 | `Y` | `globalPipe` | `galiases` | `yq` | `yq` | `yq` | `\| yq` | `\| yq` | YAML/TOML/XML query processor |
 | `Z` | `command` | `aliases` | `zoxide` | `zoxide` | `zoxide` | `zi` | `zi` | Interactive `zoxide` directory jump |
 
-### 2.3 Mutual-Exclusion Partition (`aliases` vs `galiases`: `7 + 19 = 26`)
+### 2.3 Mutual-Exclusion Partition for Pipeless Composition (`7 ⊔ 19 = 26`)
 
-Zsh maintains two independent associative alias tables:
+Static alias collections treat every shorthand identically in command position,
+forcing users to type explicit `|` delimiters between every stage. `zsh-alias-bij`
+instead exploits Zsh's two independent associative alias tables to turn the 26
+letters into a composable, pipe-free pipeline grammar:
 
 - **`aliases` (`alias <L>='...'`)** expands `<L>` **only in command position**
   (start of command, after `;`, `|`, `&&`, `||`, or after an alias ending in a
@@ -103,7 +123,7 @@ Zsh maintains two independent associative alias tables:
 - **`galiases` (`alias -g <L>='...'`)** expands `<L>` **anywhere an unquoted
   standalone word appears** in the command line.
 
-The 26 letters are strictly partitioned into two disjoint subsets:
+The 26 letters are strictly partitioned into a disjoint union (`7 ⊔ 19 = 26`):
 
 1. **Command-Position Starters (`7` letters: `B`, `D`, `F`, `O`, `Q`, `R`, `Z`)**:
    - Originate pipelines (`B`, `D`, `O`, `R`), launch interactive selectors or
@@ -114,9 +134,14 @@ The 26 letters are strictly partitioned into two disjoint subsets:
 2. **Global Pipe Filters and Sinks (`19` letters: `A`, `C`, `E`, `G`, `H`, `I`,
    `J`, `K`, `L`, `M`, `N`, `P`, `S`, `T`, `U`, `V`, `W`, `X`, `Y`)**:
    - Every expansion begins with `"| "` followed by a non-space command token,
-     allowing direct suffix chaining without manual pipe delimiters.
-   - Because `aliases` and `galiases` keys are mutually exclusive, no letter
-     ever exists in both tables simultaneously:
+     allowing direct suffix chaining via whitespace alone without typing `|`.
+   - During Zsh lexical expansion, a starter from `aliases` begins the stream
+     and each subsequent global-pipe letter from `galiases` splices in a new
+     pipeline stage (for example, `O V C` expands to `clippaste | vipe | clipcopy`,
+     and `D H S U W` expands to `fd | ghead | gsort | guniq | gwc -l`).
+   - Because `aliases` and `galiases` keys are provably mutually exclusive, no
+     letter ever exists in both tables simultaneously or suffers silent table
+     shadowing:
      - `|commandEntries| = 7`
      - `|globalPipeEntries| = 19`
      - `commandEntries ∩ globalPipeEntries = ∅`
@@ -178,7 +203,7 @@ cross-platform `lib/clipboard.zsh` helpers:
 ### 2.6 Powerlevel10k Instant Prompt Startup Contract
 
 Powerlevel10k Instant Prompt flags any console output printed during `.zshrc`
-initialization. Therefore, sourcing `zsh-alphabij.plugin.zsh` enforces a strict
+initialization. Therefore, sourcing `zsh-alias-bij.plugin.zsh` enforces a strict
 **Zero Startup I/O Contract**:
 
 - **Zero bytes to `stdout`**, **zero bytes to `stderr`** under all execution
@@ -197,23 +222,23 @@ initialization. Therefore, sourcing `zsh-alphabij.plugin.zsh` enforces a strict
    - Users can disable alias registration without removing the plugin from
      `plugins=(...)` by placing the following before sourcing Oh My Zsh:
      ```zsh
-     zstyle ':omz:plugins:zsh-alphabij' aliases no
+     zstyle ':omz:plugins:zsh-alias-bij' aliases no
      ```
-   - When `:omz:plugins:zsh-alphabij` `aliases` evaluates to `no` (checked via
-     `zstyle -T ':omz:plugins:zsh-alphabij' aliases` or explicit `no` match),
+   - When `:omz:plugins:zsh-alias-bij` `aliases` evaluates to `no` (checked via
+     `zstyle -T ':omz:plugins:zsh-alias-bij' aliases` or explicit `no` match),
      the plugin installs zero `aliases` and zero `galiases`, emits zero output,
-     and still exposes a clean `zsh_alphabij_plugin_unload` function.
-2. **Clean Teardown (`zsh_alphabij_plugin_unload`)**:
+     and still exposes a clean `zsh_alias_bij_plugin_unload` function.
+2. **Clean Teardown (`zsh_alias_bij_plugin_unload`)**:
    - Implements the
      [Zsh Plugin Standard unload contract](https://wiki.zshell.dev/community/zsh_plugin_standard#unload-function):
      - Tracks keys installed by the plugin in private global arrays
-       `_ZSH_ALPHABIJ_CMD_KEYS` and `_ZSH_ALPHABIJ_GLOBAL_KEYS`.
-     - Calling `zsh_alphabij_plugin_unload` removes every tracked command alias
+       `_ZSH_ALIAS_BIJ_CMD_KEYS` and `_ZSH_ALIAS_BIJ_GLOBAL_KEYS`.
+     - Calling `zsh_alias_bij_plugin_unload` removes every tracked command alias
        from `aliases` (`unalias -- "$k"`) and every tracked global alias from
        `galiases` (`unalias -g -- "$k"`), unsets plugin internal state arrays,
        unfunctions internal helper functions, and unfunctions
-       `zsh_alphabij_plugin_unload` itself.
-     - Re-sourcing the plugin after `zsh_alphabij_plugin_unload` cleanly
+       `zsh_alias_bij_plugin_unload` itself.
+     - Re-sourcing the plugin after `zsh_alias_bij_plugin_unload` cleanly
        restores the full 26-letter bijection.
 
 ---
@@ -254,7 +279,7 @@ under mapping ID `INV-0002-unix-az-bijection`.
 To bridge the Lean 4 formal specification and the runtime Zsh plugin (Tier 2
 drift prevention), `tests/vectors/unix_az_vectors.json` encodes deterministic
 machine-readable test vectors validated by `make gen-vectors` and replayed by
-`tests/test_zsh_alphabij.zsh`:
+`tests/test_zsh_alias_bij.zsh`:
 
 - **`schema_version`**: `1`
 - **`spec_module`**: `"specs/UnixAliases/Bijection.lean"`
@@ -272,18 +297,18 @@ machine-readable test vectors validated by `make gen-vectors` and replayed by
   `requires_tools` metadata so CI runners verify core pipelines unconditionally
   and extended utilities whenever present on `$PATH`.
 
-Phase 2 `tests/test_zsh_alphabij.zsh` MUST verify:
+Phase 2 `tests/test_zsh_alias_bij.zsh` MUST verify:
 
 1. Zero `stdout` and zero `stderr` bytes emitted when sourcing
-   `zsh-alphabij.plugin.zsh` (Powerlevel10k Instant Prompt test).
+   `zsh-alias-bij.plugin.zsh` (Powerlevel10k Instant Prompt test).
 2. Exact 7 command aliases in `aliases` and 19 global aliases in `galiases` with
    empty intersection and total coverage of `A`–`Z`.
 3. Every resolved expansion matches either `canonical_expansion` or a valid
    fallback derived from `portable_binaries` / `portable_expansion`.
 4. Zero mutations to any identifier in `reserved_identifiers`.
-5. `zstyle ':omz:plugins:zsh-alphabij' aliases no` prevents all 26 alias
+5. `zstyle ':omz:plugins:zsh-alias-bij' aliases no` prevents all 26 alias
    registrations.
-6. `zsh_alphabij_plugin_unload` removes all 26 plugin-registered aliases and
+6. `zsh_alias_bij_plugin_unload` removes all 26 plugin-registered aliases and
    cleans up plugin state cleanly.
 7. Deterministic replay of all applicable `pipeline_smoke_tests`.
 
@@ -312,7 +337,7 @@ On standard macOS installations with case-insensitive APFS filesystems,
 `W` at the filesystem level if a user invokes `W` in command position without
 an alias.
 
-With `zsh-alphabij` loaded:
+With `zsh-alias-bij` loaded:
 
 - Lowercase `w` continues to resolve directly to `/usr/bin/w` because Zsh's
   `aliases` and `galiases` lookups are case-sensitive.
@@ -340,12 +365,12 @@ shell word:
 
 ### 5.4 Threat Model & Trusted Computing Base (TCB)
 
-- **Zero dynamic `eval`**: `zsh-alphabij.plugin.zsh` MUST NOT call `eval` on
+- **Zero dynamic `eval`**: `zsh-alias-bij.plugin.zsh` MUST NOT call `eval` on
   environment variables, filenames, or user data.
 - **No symlinks**: Both `specs/` and `src/` reject symbolic links via
   `make lint` and `make check-drift`.
 - **Tamper-evident traceability**: `specs/UnixAliases/Bijection.lean` and
-  `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh` are SHA-256 pinned in
+  `src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh` are SHA-256 pinned in
   `specs/traceability.json` and audited by `make check-drift` and
   `make proof-strict`.
 
@@ -354,8 +379,8 @@ shell word:
 ## 6. Declarative Packaging (`nix/` & `flake.nix`)
 
 Phase 2 packaging (`nix/` and `flake.nix`) provides reproducible installation
-of the Oh My Zsh plugin (`share/zsh/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`)
-and an optional declarative Nix/Lix tool bundle (`zsh-alphabij-env`) covering
+of the Oh My Zsh plugin (`share/zsh/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh`)
+and an optional declarative Nix/Lix tool bundle (`zsh-alias-bij-env`) covering
 all 26 canonical utilities from `nixpkgs`:
 
 | Letter(s) | Utility Binary | `nixpkgs` Package Attribute | Platform / Priority Notes |
