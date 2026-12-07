@@ -24,13 +24,14 @@ Every branch must consist of a clean, linear series of **atomic, bisectable comm
      - `proofs: discharge alias injectivity and surjectivity without sorry`
      - `src: implement unix-aliases oh-my-zsh plugin`
      - `scripts: add idempotent oh-my-zsh plugin installer`
-     - `nix: add reproducible package derivation for unix-aliases`
+     - `nix: add reproducible flake and derivation for unix-aliases`
 2. **Mandatory Commit Body**:
    - Separated from the subject line by an empty blank line, wrapped at 72 characters.
    - Must be non-empty and explain **why** the change is made and **what** invariants or tradeoffs apply.
-3. **Declarative Zsh Toolchain & Bisectability (`"language": "zsh"`)**:
+3. **Declarative Zsh & Pinned Lean 4 Toolchain (`"language": "zsh"`, `lean-toolchain`)**:
    - `.agents/project.json` configures `"language": "zsh"`, `"formal_system": "lean4"`, and `"lifter": "none"`.
-   - Each individual commit must pass `make lint` (zero symlinks in `src/`, `zsh -n` across `src/` & `tests/`, `bash -n` across `scripts/*.sh`), `make build`, and `make test` (`gen-vectors` + `/bin/zsh tests/test_unix_aliases.zsh` when present).
+   - `lean-toolchain` pins `leanprover/lean4:v4.36.0`; `check-proof-axioms.sh` resolves `lean` from `$PATH` (or `~/.elan/bin/lean`) and fails closed if Lean is missing.
+   - Each individual commit must pass `make lint` (zero symlinks in `src/`, `zsh -n` across `src/` & `tests/`, `bash -n` across `scripts/*.sh`), `make build`, and `make test` (`gen-vectors` + `zsh tests/test_unix_aliases.zsh` when present).
    - Never leave `WIP`, `fixup`, untracked files, or uncommitted edits at the end of a work turn.
 
 ---
@@ -42,21 +43,21 @@ Direct edits, direct commits, resets, and non-fast-forward merges on `main` are 
 ### Phase 1: Ideation & RFC Specification (`spec-<issue>-<slug>`)
 1. Create a `spec-<issue>-<slug>` branch (`spec-architect` role).
 2. Draft the design document in `docs/specs/NNNN-<slug>.md`, the formal Lean 4 specification in `specs/`, and conformance vectors in `tests/vectors/*.json` (registering spec SHA-256 digests in `specs/traceability.json`).
-3. **Phase 1 Purity Lock**: `spec-*` branches are strictly confined to `docs/specs/**`, `specs/**`, `docs/architecture/**`, and `tests/vectors/**` (mechanically blocked from modifying `src/**`, `proofs/**`, `scripts/**`, `nix/**`, `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`, or Lean build configs).
-4. Theorem proofs in `specs/` may use temporary `sorry` obligations during Phase 1 (never `axiom`, `unsafe`, `partial`, `extern`, or `implemented_by`) provided `make spec-rfc`, `make check-drift`, and `make test-security` pass.
+3. **Phase 1 Purity Lock**: `spec-*` branches are strictly confined to `docs/specs/**`, `specs/**`, `docs/architecture/**`, and `tests/vectors/**` (mechanically blocked from modifying `src/**`, `proofs/**`, `scripts/**`, `nix/**`, `flake.nix`, `flake.lock`, `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`, or Lean build configs).
+4. Theorem proofs in `specs/` may use temporary `sorry` obligations during Phase 1 (never `axiom`, `unsafe`, `partial`, `extern`, or `implemented_by`) provided `make spec-rfc`, `make check-drift-rfc`, and `make test-security` pass.
 
 ### Phase 2: Implementation, Packaging & Proof Discharge (`issue-<issue>-<slug>` / `proof-<issue>-<slug>`)
 1. **Strict Role Separation**:
    - **`proof-*` (`prover`)**: Strictly confined to `proofs/**` to discharge all formal proof obligations against locked `specs/**` without modifying specs, code, or governance.
-   - **`issue-*` (`impl-author` / `plugin-author` / `installer`)**: Strictly confined to `src/**`, `tests/**`, `scripts/**`, `nix/**`, `README.md`, and exact `specs/traceability.json` (hard-blocked from `specs/*.lean`, `docs/specs/**`, `proofs/**`, `.agents/**`, `.github/**`, `AGENTS.md`, and `Makefile`).
+   - **`issue-*` (`impl-author` / `plugin-author` / `installer`)**: Strictly confined to `src/**`, `tests/**`, `scripts/**`, `nix/**`, `flake.nix`, `flake.lock`, `README.md`, and exact `specs/traceability.json` (hard-blocked from `specs/*.lean`, `docs/specs/**`, `proofs/**`, `.agents/**`, `.github/**`, `AGENTS.md`, and `Makefile`).
 2. **Merge Gate (`make check-all`)**:
    - `make test-security` must pass 100% of adversarial hook, merge, proof, and traceability checks.
    - `make lint`, `make build`, and `make test` (replaying Tier 2 conformance vectors) must pass.
    - `make check-drift` (`check-traceability.sh --strict` + all `tests/vectors/*.json` + Tier 3 lifter) must pass with zero `UNSET` implementation hashes once `src/` contains source files.
-   - `make proof-strict` must pass `/opt/homebrew/bin/lean` kernel verification with **zero** `sorry`, `admit`, `sorryAx`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, or `#exit` tokens.
+   - `make proof-strict` must pass `lean` kernel verification (pinned via `lean-toolchain`) with **zero** `sorry`, `admit`, `sorryAx`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, or `#exit` tokens.
 
 ### Governance & Harness Maintenance (`gov-<issue>-<slug>`)
-1. Changes to `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`, or Lean build configs require a `gov-<issue>-<slug>` branch (`gov-*` branches remain blocked from editing `specs/*.lean` and `docs/specs/**`).
+1. Changes to `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`, `lean-toolchain`, or root governance files (`SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `CONTRIBUTING.md`) require a `gov-<issue>-<slug>` branch (`gov-*` branches remain blocked from editing `specs/*.lean` and `docs/specs/**`).
 2. `gov-*` branches must pass `make check-all`.
 
 ### Local Fast-Forward Merge Gate vs. Remote GitHub Pull Requests
