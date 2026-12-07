@@ -2,21 +2,11 @@
   "schema_version": 1,
   "mappings": [
     {
-      "id": "INV-0001-batch-conservation",
-      "rfc_doc": "docs/specs/0000-rfc-template.md",
-      "spec_file": "specs/Protocol/Basic.lean",
-      "spec_sha256": "ba6809af992f2c0cab39e685a816cbcd5eccec1215e1d04c25389fb79cf0e1f9",
-      "proof_file": "proofs/Protocol/BasicProofs.lean",
-      "vector_file": "tests/vectors/basic_vectors.json",
-      "impl_file": "UNSET",
-      "impl_sha256": "UNSET"
-    },
-    {
       "id": "INV-0002-unix-az-bijection",
       "rfc_doc": "docs/specs/0001-unix-az-alias-bijection.md",
       "spec_file": "specs/UnixAliases/Bijection.lean",
       "spec_sha256": "28bf17ef3f8fe7cf123926862f38d215fd0d2b50270dd24de2b524cbf0505173",
-      "proof_file": "UNSET",
+      "proof_file": "proofs/UnixAliases/BijectionProofs.lean",
       "vector_file": "tests/vectors/unix_az_vectors.json",
       "impl_file": "UNSET",
       "impl_sha256": "UNSET"
