@@ -4,7 +4,7 @@
 let
   inherit (pkgs) lib;
 
-  unix-aliases = pkgs.callPackage ./package.nix { };
+  zsh-alphabij = pkgs.callPackage ./package.nix { };
 
   # Complete 26-tool canonical Unix utility set for the A-Z bijection:
   #   A: gawk       (awk)
@@ -50,17 +50,17 @@ let
       pkgs.xsel
     ];
 
-  unix-aliases-env = pkgs.buildEnv {
-    name = "unix-aliases-env-0.1.0";
-    paths = [ unix-aliases ] ++ runtimePackages;
+  zsh-alphabij-env = pkgs.buildEnv {
+    name = "zsh-alphabij-env-0.1.0";
+    paths = [ zsh-alphabij ] ++ runtimePackages;
     ignoreCollisions = false;
   };
 in
 {
   inherit
-    unix-aliases
-    unix-aliases-env
+    zsh-alphabij
+    zsh-alphabij-env
     runtimePackages
     ;
-  default = unix-aliases;
+  default = zsh-alphabij;
 }

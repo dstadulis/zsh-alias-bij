@@ -33,9 +33,9 @@
           bundle = import ./nix/default.nix { inherit pkgs; };
         in
         {
-          default = bundle.unix-aliases;
-          unix-aliases = bundle.unix-aliases;
-          unix-aliases-env = bundle.unix-aliases-env;
+          default = bundle.zsh-alphabij;
+          zsh-alphabij = bundle.zsh-alphabij;
+          zsh-alphabij-env = bundle.zsh-alphabij-env;
         }
       );
 
@@ -46,19 +46,19 @@
         in
         {
           default = pkgs.mkShell {
-            name = "unix-aliases-dev";
+            name = "zsh-alphabij-dev";
             packages = [
               pkgs.zsh
               pkgs.bash
               pkgs.python3
-              bundle.unix-aliases
+              bundle.zsh-alphabij
             ] ++ bundle.runtimePackages;
           };
         }
       );
 
       overlays.default = final: _prev: {
-        unix-aliases = final.callPackage ./nix/package.nix { };
+        zsh-alphabij = final.callPackage ./nix/package.nix { };
       };
     };
 }
