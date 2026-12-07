@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Conformance vector, cross-platform resolution, Powerlevel10k Instant Prompt,
 # strict Zsh options matrix, zstyle opt-out, unload ownership, and live
-# pipeline smoke test suite for src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh.
+# pipeline smoke test suite for src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh.
 
 emulate -L zsh
 setopt err_exit no_unset pipe_fail
@@ -15,12 +15,12 @@ if [[ -n "${ZSH_BIN:-}" && -f "${ZSH_BIN}" && -x "${ZSH_BIN}" ]]; then
 elif command -v zsh >/dev/null 2>&1; then
   ZSH_EXEC="$(command -v zsh)"
 else
-  print -u2 -- "[test_zsh_alphabij] ERROR: executable zsh not found on PATH or ZSH_BIN"
+  print -u2 -- "[test_zsh_alias_bij] ERROR: executable zsh not found on PATH or ZSH_BIN"
   exit 1
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
-  print -u2 -- "[test_zsh_alphabij] ERROR: jq is required to replay conformance vectors"
+  print -u2 -- "[test_zsh_alias_bij] ERROR: jq is required to replay conformance vectors"
   exit 1
 fi
 
@@ -29,20 +29,20 @@ if [[ "${SCRIPT_PATH}" != /* ]]; then
   SCRIPT_PATH="${PWD}/${SCRIPT_PATH}"
 fi
 typeset REPO_ROOT="${SCRIPT_PATH:A:h:h}"
-typeset PLUGIN_FILE="${REPO_ROOT}/src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh"
+typeset PLUGIN_FILE="${REPO_ROOT}/src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh"
 typeset VECTORS_FILE="${REPO_ROOT}/tests/vectors/unix_az_vectors.json"
 
 if [[ ! -f "${PLUGIN_FILE}" || -L "${PLUGIN_FILE}" ]]; then
-  print -u2 -- "[test_zsh_alphabij] ERROR: Missing or symlinked plugin file: ${PLUGIN_FILE}"
+  print -u2 -- "[test_zsh_alias_bij] ERROR: Missing or symlinked plugin file: ${PLUGIN_FILE}"
   exit 1
 fi
 if [[ ! -f "${VECTORS_FILE}" || -L "${VECTORS_FILE}" ]]; then
-  print -u2 -- "[test_zsh_alphabij] ERROR: Missing or symlinked vector file: ${VECTORS_FILE}"
+  print -u2 -- "[test_zsh_alias_bij] ERROR: Missing or symlinked vector file: ${VECTORS_FILE}"
   exit 1
 fi
 
 typeset TEST_TMPDIR=""
-TEST_TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/zsh-alphabij-test.XXXXXX")"
+TEST_TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/zsh-alias-bij-test.XXXXXX")"
 trap 'if [[ -n "${TEST_TMPDIR}" && -d "${TEST_TMPDIR}" ]]; then rm -rf -- "${TEST_TMPDIR}"; fi' EXIT
 
 typeset -i PASS_COUNT=0
@@ -135,7 +135,7 @@ print -r -- "META	CMD_COUNT	${#aliases}"
 print -r -- "META	GLOB_COUNT	${#galiases}"
 print -r -- "META	FN_CLIPCOPY	${+functions[clipcopy]}"
 print -r -- "META	FN_CLIPPASTE	${+functions[clippaste]}"
-print -r -- "META	FN_UNLOAD	${+functions[zsh_alphabij_plugin_unload]}"
+print -r -- "META	FN_UNLOAD	${+functions[zsh_alias_bij_plugin_unload]}"
 for k in "${(@ko)aliases}"; do
   print -r -- "CMD	${k}	${aliases[$k]}"
 done
@@ -184,7 +184,7 @@ verify_alias_dump() {
 
   assert_eq "${label}: exactly 7 command aliases" "${cmd_count}" "7"
   assert_eq "${label}: exactly 19 global pipe aliases" "${glob_count}" "19"
-  assert_eq "${label}: zsh_alphabij_plugin_unload defined" "${fn_unload}" "1"
+  assert_eq "${label}: zsh_alias_bij_plugin_unload defined" "${fn_unload}" "1"
 
   # Disjointness check: aliases ∩ galiases = ∅
   local -i overlap=0
@@ -287,11 +287,11 @@ verify_alias_dump() {
   fi
 }
 
-print -r -- "[test_zsh_alphabij] Suite (a): Full host PATH conformance & idempotence"
+print -r -- "[test_zsh_alias_bij] Suite (a): Full host PATH conformance & idempotence"
 verify_alias_dump "host-load" "host" "__HOST__" "once"
 verify_alias_dump "host-re-source" "host" "__HOST__" "twice"
 
-print -r -- "[test_zsh_alphabij] Suite (b): Synthetic GNU-prefixed macOS PATH stub fixture"
+print -r -- "[test_zsh_alias_bij] Suite (b): Synthetic GNU-prefixed macOS PATH stub fixture"
 typeset STUB_MACOS="${TEST_TMPDIR}/stub-macos"
 mkdir -p "${STUB_MACOS}"
 typeset cbin
@@ -300,7 +300,7 @@ for cbin in "${(@v)VEC_CANON_BIN}"; do
 done
 verify_alias_dump "synthetic-macos-gnu" "canonical" "${STUB_MACOS}" "once"
 
-print -r -- "[test_zsh_alphabij] Suite (c): Synthetic unprefixed Linux/Debian PATH stub fixture"
+print -r -- "[test_zsh_alias_bij] Suite (c): Synthetic unprefixed Linux/Debian PATH stub fixture"
 typeset STUB_LINUX="${TEST_TMPDIR}/stub-linux"
 mkdir -p "${STUB_LINUX}"
 typeset lbin
@@ -379,7 +379,7 @@ typeset xsel_out=""
 xsel_out="$(PATH="${STUB_XSEL}" "${ZSH_EXEC}" -f "${XCLIP_TEST_SCRIPT}" "${PLUGIN_FILE}")"
 assert_eq "synthetic-x11: clippaste falls back to xsel --clipboard --output" "${xsel_out}" "xsel:--clipboard --output"
 
-print -r -- "[test_zsh_alphabij] Suite (d): Powerlevel10k Instant Prompt zero-byte stdout/stderr"
+print -r -- "[test_zsh_alias_bij] Suite (d): Powerlevel10k Instant Prompt zero-byte stdout/stderr"
 check_zero_io() {
   local label="$1"
   local use_empty_path="$2"
@@ -413,15 +413,15 @@ EOF
 
 typeset IO_OPTOUT_SCRIPT="${TEST_TMPDIR}/io_optout.zsh"
 cat > "${IO_OPTOUT_SCRIPT}" <<'EOF'
-zstyle ':omz:plugins:zsh-alphabij' aliases no
+zstyle ':omz:plugins:zsh-alias-bij' aliases no
 source "$1"
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 EOF
 
 typeset IO_UNLOAD_SCRIPT="${TEST_TMPDIR}/io_unload.zsh"
 cat > "${IO_UNLOAD_SCRIPT}" <<'EOF'
 source "$1"
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 EOF
 
 check_zero_io "p10k normal PATH load+re-source" "normal" "${IO_LOAD_SCRIPT}"
@@ -443,7 +443,7 @@ typeset empty_path_res=""
 empty_path_res="$(PATH="" "${ZSH_EXEC}" -f "${EMPTY_PATH_CHECK}" "${PLUGIN_FILE}")"
 assert_eq "empty PATH=\"\" registers 7+19 canonical/portable aliases" "${empty_path_res}" "7:19:bat:fd:| grep --color=auto:| wc -l"
 
-print -r -- "[test_zsh_alphabij] Suite (e): Strict Zsh options matrix"
+print -r -- "[test_zsh_alias_bij] Suite (e): Strict Zsh options matrix"
 typeset STRICT_OPT_SCRIPT="${TEST_TMPDIR}/strict_opts.zsh"
 cat > "${STRICT_OPT_SCRIPT}" <<'EOF'
 unalias -a
@@ -461,7 +461,7 @@ if [[ "${#aliases[@]}" -ne 7 || "${#galiases[@]}" -ne 19 ]]; then
   print -u2 -- "unexpected counts: ${#aliases[@]} ${#galiases[@]}"
   exit 12
 fi
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 if [[ "${#aliases[@]}" -ne 0 || "${#galiases[@]}" -ne 0 ]]; then
   print -u2 -- "aliases remained after unload: ${#aliases[@]} ${#galiases[@]}"
   exit 13
@@ -478,22 +478,22 @@ for single_opt in nounset ksh_arrays sh_word_split err_exit no_function_argzero;
   cat > "${single_script}" <<EOF
 setopt ${single_opt}
 source "\$1"
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 EOF
   check_zero_io "strict option '${single_opt}' solo" "normal" "${single_script}"
 done
 
-print -r -- "[test_zsh_alphabij] Suite (f): zstyle opt-out and zsh_alphabij_plugin_unload ownership"
+print -r -- "[test_zsh_alias_bij] Suite (f): zstyle opt-out and zsh_alias_bij_plugin_unload ownership"
 typeset OPTOUT_VERIFY_SCRIPT="${TEST_TMPDIR}/optout_verify.zsh"
 cat > "${OPTOUT_VERIFY_SCRIPT}" <<'EOF'
 emulate -L zsh
 zmodload zsh/parameter 2>/dev/null || true
 unalias -a
-zstyle ':omz:plugins:zsh-alphabij' aliases no
+zstyle ':omz:plugins:zsh-alias-bij' aliases no
 source "$1"
-print -r -- "${#aliases}:${#galiases}:${+functions[clipcopy]}:${+functions[clippaste]}:${+functions[zsh_alphabij_plugin_unload]}"
-zsh_alphabij_plugin_unload
-print -r -- "post:${+functions[zsh_alphabij_plugin_unload]}"
+print -r -- "${#aliases}:${#galiases}:${+functions[clipcopy]}:${+functions[clippaste]}:${+functions[zsh_alias_bij_plugin_unload]}"
+zsh_alias_bij_plugin_unload
+print -r -- "post:${+functions[zsh_alias_bij_plugin_unload]}"
 EOF
 typeset optout_out=""
 optout_out="$("${ZSH_EXEC}" -f "${OPTOUT_VERIFY_SCRIPT}" "${PLUGIN_FILE}")"
@@ -504,7 +504,7 @@ cat > "${OPTIN_VERIFY_SCRIPT}" <<'EOF'
 emulate -L zsh
 zmodload zsh/parameter 2>/dev/null || true
 unalias -a
-zstyle ':omz:plugins:zsh-alphabij' aliases yes
+zstyle ':omz:plugins:zsh-alias-bij' aliases yes
 source "$1"
 print -r -- "${#aliases}:${#galiases}"
 EOF
@@ -527,11 +527,11 @@ source "$1"
 local pre_cc pre_cp
 pre_cc="$(clipcopy)"
 pre_cp="$(clippaste)"
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 local post_cc post_cp
 post_cc="$(clipcopy)"
 post_cp="$(clippaste)"
-print -r -- "pre=${pre_cc}/${pre_cp}|post=${post_cc}/${post_cp}|cmd=${#aliases}|glob=${#galiases}|ll=${aliases[ll]:-}|mp=${galiases[MYPIPE]:-}|unload=${+functions[zsh_alphabij_plugin_unload]}|state=${+_ZSH_ALPHABIJ_CMD_KEYS}${+_ZSH_ALPHABIJ_GLOBAL_KEYS}${+_ZSH_ALPHABIJ_OWNED_FUNCS}${+_ZSH_ALPHABIJ_PLUGIN_DIR}"
+print -r -- "pre=${pre_cc}/${pre_cp}|post=${post_cc}/${post_cp}|cmd=${#aliases}|glob=${#galiases}|ll=${aliases[ll]:-}|mp=${galiases[MYPIPE]:-}|unload=${+functions[zsh_alias_bij_plugin_unload]}|state=${+_ZSH_ALIAS_BIJ_CMD_KEYS}${+_ZSH_ALIAS_BIJ_GLOBAL_KEYS}${+_ZSH_ALIAS_BIJ_OWNED_FUNCS}${+_ZSH_ALIAS_BIJ_PLUGIN_DIR}"
 # Re-source after unload restores full bijection cleanly
 source "$1"
 print -r -- "resourced=${#aliases}:${#galiases}"
@@ -548,7 +548,7 @@ zmodload zsh/parameter 2>/dev/null || true
 local rh_before="${aliases[run-help]:-}"
 local wc_before="${aliases[which-command]:-}"
 source "$1"
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 print -r -- "${aliases[run-help]:-}:${aliases[which-command]:-}|${rh_before}:${wc_before}"
 EOF
 typeset def_out=""
@@ -571,14 +571,14 @@ source "$1"
 function clipcopy { print -r -- "user-clipcopy"; }
 alias B='user-bat'
 alias -g A='| user-awk'
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 print -r -- "cmd=${#aliases}|glob=${#galiases}|B=${aliases[B]:-}|A=${galiases[A]:-}|cc_fn=${+functions[clipcopy]}|cp_fn=${+functions[clippaste]}|cc_out=$(clipcopy)"
 EOF
 typeset unload_own_out=""
 unload_own_out="$(PATH="" "${ZSH_EXEC}" -f "${UNLOAD_OWNERSHIP_SCRIPT}" "${PLUGIN_FILE}")"
 assert_eq "unload checks body/value ownership before removing aliases or fallback helpers" "${unload_own_out}" "cmd=1|glob=1|B=user-bat|A=| user-awk|cc_fn=1|cp_fn=0|cc_out=user-clipcopy"
 
-print -r -- "[test_zsh_alphabij] Suite (g): Live replay of pipeline_smoke_tests from unix_az_vectors.json"
+print -r -- "[test_zsh_alias_bij] Suite (g): Live replay of pipeline_smoke_tests from unix_az_vectors.json"
 typeset -i SMOKE_COUNT=0
 SMOKE_COUNT="$(jq -er '.pipeline_smoke_tests | length' "${VECTORS_FILE}")"
 assert_eq "pipeline_smoke_tests count equals 12" "${SMOKE_COUNT}" "12"
@@ -659,10 +659,10 @@ typeset b_smoke_out=""
 b_smoke_out="$("${ZSH_EXEC}" -f "${B_SMOKE_DIR}/run.zsh")"
 assert_eq "live command-starter B outputs sample file content" "${b_smoke_out}" "bijection-line-1"
 
-print -r -- "[test_zsh_alphabij] Suite (h): Hermetic installer and uninstaller tests"
+print -r -- "[test_zsh_alias_bij] Suite (h): Hermetic installer and uninstaller tests"
 typeset INSTALL_SH="${REPO_ROOT}/scripts/install.sh"
 typeset UNINSTALL_SH="${REPO_ROOT}/scripts/uninstall.sh"
-typeset PLUGIN_DIR_CANON="${REPO_ROOT}/src/plugins/zsh-alphabij"
+typeset PLUGIN_DIR_CANON="${REPO_ROOT}/src/plugins/zsh-alias-bij"
 PLUGIN_DIR_CANON="${PLUGIN_DIR_CANON:A}"
 
 assert_eq "scripts/install.sh exists and is executable" "$( [[ -f "${INSTALL_SH}" && -x "${INSTALL_SH}" && ! -L "${INSTALL_SH}" ]] && print -r 1 || print -r 0 )" "1"
@@ -693,8 +693,8 @@ EOF
 typeset dry_before=""
 dry_before="$(cat "${DRY_HOME}/.zshrc")"
 "${INSTALL_SH}" --zsh-custom "${DRY_HOME}/custom" --zshrc "${DRY_HOME}/.zshrc" --dry-run >/dev/null
-assert_eq "install --dry-run does not create custom/plugins/zsh-alphabij" "$( [[ ! -e "${DRY_HOME}/custom/plugins/zsh-alphabij" && ! -L "${DRY_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
-assert_eq "install --dry-run does not create backup" "$( [[ ! -e "${DRY_HOME}/.zshrc.zsh-alphabij.bak" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "install --dry-run does not create custom/plugins/zsh-alias-bij" "$( [[ ! -e "${DRY_HOME}/custom/plugins/zsh-alias-bij" && ! -L "${DRY_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "install --dry-run does not create backup" "$( [[ ! -e "${DRY_HOME}/.zshrc.zsh-alias-bij.bak" ]] && print -r 1 || print -r 0 )" "1"
 assert_eq "install --dry-run leaves .zshrc unchanged" "$(cat "${DRY_HOME}/.zshrc")" "${dry_before}"
 
 # 2) --no-zshrc links plugin without touching .zshrc and preserves user directory permissions
@@ -705,8 +705,8 @@ cat > "${NOZ_HOME}/.zshrc" <<'EOF'
 plugins=(git)
 EOF
 "${INSTALL_SH}" --zsh-custom "${NOZ_HOME}/custom" --zshrc "${NOZ_HOME}/.zshrc" --no-zshrc >/dev/null
-assert_eq "install --no-zshrc creates symlink" "$( [[ -L "${NOZ_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
-typeset noz_target="${NOZ_HOME}/custom/plugins/zsh-alphabij"
+assert_eq "install --no-zshrc creates symlink" "$( [[ -L "${NOZ_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
+typeset noz_target="${NOZ_HOME}/custom/plugins/zsh-alias-bij"
 assert_eq "install --no-zshrc symlink points to canonical plugin dir" "${noz_target:A}" "${PLUGIN_DIR_CANON}"
 assert_eq "install --no-zshrc leaves .zshrc unmodified" "$(cat "${NOZ_HOME}/.zshrc")" "plugins=(git)"
 typeset custom_mode=""
@@ -724,9 +724,9 @@ EOF
 typeset s1_orig=""
 s1_orig="$(cat "${S1_HOME}/.zshrc")"
 "${INSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
-assert_eq "fresh install creates symlink" "$( [[ -L "${S1_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
-assert_eq "fresh install creates one-time backup matching original" "$(cat "${S1_HOME}/.zshrc.zsh-alphabij.bak")" "${s1_orig}"
-assert_eq "fresh install updates single-line plugins=(...) preserving comment" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker zsh-alphabij) # keep comment"
+assert_eq "fresh install creates symlink" "$( [[ -L "${S1_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "fresh install creates one-time backup matching original" "$(cat "${S1_HOME}/.zshrc.zsh-alias-bij.bak")" "${s1_orig}"
+assert_eq "fresh install updates single-line plugins=(...) preserving comment" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker zsh-alias-bij) # keep comment"
 typeset zshrc_mode=""
 zshrc_mode="$(python3 -c 'import os,stat,sys; print(oct(stat.S_IMODE(os.stat(sys.argv[1]).st_mode)))' "${S1_HOME}/.zshrc")"
 assert_eq "atomic mktemp .zshrc update uses 0o600 permissions" "${zshrc_mode}" "0o600"
@@ -736,17 +736,17 @@ typeset s1_after_first=""
 s1_after_first="$(cat "${S1_HOME}/.zshrc")"
 "${INSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
 assert_eq "idempotent re-install leaves .zshrc identical" "$(cat "${S1_HOME}/.zshrc")" "${s1_after_first}"
-assert_eq "idempotent re-install preserves original backup untouched" "$(cat "${S1_HOME}/.zshrc.zsh-alphabij.bak")" "${s1_orig}"
+assert_eq "idempotent re-install preserves original backup untouched" "$(cat "${S1_HOME}/.zshrc.zsh-alias-bij.bak")" "${s1_orig}"
 
 # Uninstall --dry-run must not mutate anything
 "${UNINSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" --dry-run >/dev/null
-assert_eq "uninstall --dry-run keeps symlink intact" "$( [[ -L "${S1_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "uninstall --dry-run keeps symlink intact" "$( [[ -L "${S1_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
 assert_eq "uninstall --dry-run keeps .zshrc intact" "$(cat "${S1_HOME}/.zshrc")" "${s1_after_first}"
 
 # Real uninstall removes symlink and plugin token cleanly
 "${UNINSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
-assert_eq "uninstall removes verified symlink" "$( [[ ! -L "${S1_HOME}/custom/plugins/zsh-alphabij" && ! -e "${S1_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
-assert_eq "uninstall removes zsh-alphabij from single-line plugins=(...)" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker) # keep comment"
+assert_eq "uninstall removes verified symlink" "$( [[ ! -L "${S1_HOME}/custom/plugins/zsh-alias-bij" && ! -e "${S1_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "uninstall removes zsh-alias-bij from single-line plugins=(...)" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker) # keep comment"
 
 # Idempotent re-uninstall succeeds cleanly
 "${UNINSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
@@ -758,7 +758,7 @@ mkdir -p "${ML_HOME}"
 cat > "${ML_HOME}/.zshrc" <<'EOF'
 plugins=(
   git
-  # zsh-alphabij in comment should not fool parser
+  # zsh-alias-bij in comment should not fool parser
   docker
 )
 EOF
@@ -767,7 +767,7 @@ ml_orig="$(cat "${ML_HOME}/.zshrc")"
 "${INSTALL_SH}" --zsh-custom "${ML_HOME}/custom" --zshrc "${ML_HOME}/.zshrc" >/dev/null
 typeset ml_after=""
 ml_after="$(cat "${ML_HOME}/.zshrc")"
-assert_eq "multi-line install inserts zsh-alphabij line" "$(grep -c '^  zsh-alphabij$' "${ML_HOME}/.zshrc")" "1"
+assert_eq "multi-line install inserts zsh-alias-bij line" "$(grep -c '^  zsh-alias-bij$' "${ML_HOME}/.zshrc")" "1"
 "${INSTALL_SH}" --zsh-custom "${ML_HOME}/custom" --zshrc "${ML_HOME}/.zshrc" >/dev/null
 assert_eq "multi-line re-install is idempotent" "$(cat "${ML_HOME}/.zshrc")" "${ml_after}"
 "${UNINSTALL_SH}" --zsh-custom "${ML_HOME}/custom" --zshrc "${ML_HOME}/.zshrc" >/dev/null
@@ -775,28 +775,28 @@ assert_eq "multi-line uninstall restores exact original .zshrc" "$(cat "${ML_HOM
 
 # 5) Security tests: uninstall.sh MUST refuse foreign directories and foreign/dangling symlinks
 typeset SEC_HOME="${TEST_TMPDIR}/inst-sec"
-mkdir -p "${SEC_HOME}/custom/plugins/zsh-alphabij" "${SEC_HOME}/foreign-target"
-print -r -- "precious-user-data" > "${SEC_HOME}/custom/plugins/zsh-alphabij/keep.txt"
+mkdir -p "${SEC_HOME}/custom/plugins/zsh-alias-bij" "${SEC_HOME}/foreign-target"
+print -r -- "precious-user-data" > "${SEC_HOME}/custom/plugins/zsh-alias-bij/keep.txt"
 print -r -- "external-canary" > "${SEC_HOME}/foreign-target/canary.txt"
 
 typeset -i sec_rc=0
 "${UNINSTALL_SH}" --zsh-custom "${SEC_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
 assert_eq "security: uninstall refuses to remove non-symlink directory (non-zero rc)" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
-assert_eq "security: non-symlink directory contents remain intact" "$(cat "${SEC_HOME}/custom/plugins/zsh-alphabij/keep.txt")" "precious-user-data"
+assert_eq "security: non-symlink directory contents remain intact" "$(cat "${SEC_HOME}/custom/plugins/zsh-alias-bij/keep.txt")" "precious-user-data"
 
 sec_rc=0
 "${INSTALL_SH}" --zsh-custom "${SEC_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
 assert_eq "security: install refuses to overwrite existing non-symlink directory" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
 
-# Foreign symlink pointing outside $REPO_DIR/src/plugins/zsh-alphabij
+# Foreign symlink pointing outside $REPO_DIR/src/plugins/zsh-alias-bij
 typeset SEC_LINK_HOME="${TEST_TMPDIR}/inst-sec-link"
 mkdir -p "${SEC_LINK_HOME}/custom/plugins"
-ln -s -- "${SEC_HOME}/foreign-target" "${SEC_LINK_HOME}/custom/plugins/zsh-alphabij"
+ln -s -- "${SEC_HOME}/foreign-target" "${SEC_LINK_HOME}/custom/plugins/zsh-alias-bij"
 
 sec_rc=0
 "${UNINSTALL_SH}" --zsh-custom "${SEC_LINK_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
 assert_eq "security: uninstall refuses foreign symlink pointing outside repo plugin dir" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
-assert_eq "security: foreign symlink was NOT removed" "$( [[ -L "${SEC_LINK_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "security: foreign symlink was NOT removed" "$( [[ -L "${SEC_LINK_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
 assert_eq "security: foreign target contents remain intact" "$(cat "${SEC_HOME}/foreign-target/canary.txt")" "external-canary"
 
 sec_rc=0
@@ -806,14 +806,14 @@ assert_eq "security: install refuses to overwrite foreign symlink" "$( [[ ${sec_
 # Dangling symlink pointing to nonexistent external path
 typeset SEC_DANGLE_HOME="${TEST_TMPDIR}/inst-sec-dangle"
 mkdir -p "${SEC_DANGLE_HOME}/custom/plugins"
-ln -s -- "${TEST_TMPDIR}/does-not-exist-foreign" "${SEC_DANGLE_HOME}/custom/plugins/zsh-alphabij"
+ln -s -- "${TEST_TMPDIR}/does-not-exist-foreign" "${SEC_DANGLE_HOME}/custom/plugins/zsh-alias-bij"
 sec_rc=0
 "${UNINSTALL_SH}" --zsh-custom "${SEC_DANGLE_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
 assert_eq "security: uninstall refuses dangling foreign symlink" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
-assert_eq "security: dangling foreign symlink was NOT removed" "$( [[ -L "${SEC_DANGLE_HOME}/custom/plugins/zsh-alphabij" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "security: dangling foreign symlink was NOT removed" "$( [[ -L "${SEC_DANGLE_HOME}/custom/plugins/zsh-alias-bij" ]] && print -r 1 || print -r 0 )" "1"
 
 print -r -- ""
-print -r -- "[test_zsh_alphabij] Summary: ${PASS_COUNT} passed, ${FAIL_COUNT} failed, ${SKIP_COUNT} skipped."
+print -r -- "[test_zsh_alias_bij] Summary: ${PASS_COUNT} passed, ${FAIL_COUNT} failed, ${SKIP_COUNT} skipped."
 if [[ ${FAIL_COUNT} -ne 0 ]]; then
   exit 1
 fi

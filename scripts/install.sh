@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Idempotent Oh My Zsh installer for the zsh-alphabij plugin.
-# - Links src/plugins/zsh-alphabij into ${ZSH_CUSTOM}/plugins/zsh-alphabij
+# Idempotent Oh My Zsh installer for the zsh-alias-bij plugin.
+# - Links src/plugins/zsh-alias-bij into ${ZSH_CUSTOM}/plugins/zsh-alias-bij
 # - Never chmods pre-existing user directories
 # - Updates .zshrc atomically via race-free mktemp (0600), preserving one backup
 
@@ -11,7 +11,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/install.sh [OPTIONS]
 
-Install the zsh-alphabij Oh My Zsh plugin idempotently.
+Install the zsh-alias-bij Oh My Zsh plugin idempotently.
 
 Options:
   --zsh-custom <dir>  Override Oh My Zsh custom directory
@@ -106,8 +106,8 @@ done
 SCRIPT_CANON="$(resolve_canonical "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname -- "${SCRIPT_CANON}")"
 REPO_DIR="$(resolve_canonical "${SCRIPT_DIR}/..")"
-PLUGIN_SRC="$(resolve_canonical "${REPO_DIR}/src/plugins/zsh-alphabij")"
-PLUGIN_ENTRY="${PLUGIN_SRC}/zsh-alphabij.plugin.zsh"
+PLUGIN_SRC="$(resolve_canonical "${REPO_DIR}/src/plugins/zsh-alias-bij")"
+PLUGIN_ENTRY="${PLUGIN_SRC}/zsh-alias-bij.plugin.zsh"
 
 if [ ! -f "${PLUGIN_ENTRY}" ] || [ -L "${PLUGIN_ENTRY}" ]; then
   printf '[install] ERROR: Missing or symlinked plugin entry file: %s\n' "${PLUGIN_ENTRY}" >&2
@@ -115,9 +115,9 @@ if [ ! -f "${PLUGIN_ENTRY}" ] || [ -L "${PLUGIN_ENTRY}" ]; then
 fi
 
 PLUGINS_DIR="${ZSH_CUSTOM_DIR}/plugins"
-TARGET_LINK="${PLUGINS_DIR}/zsh-alphabij"
+TARGET_LINK="${PLUGINS_DIR}/zsh-alias-bij"
 
-# Step 1: Link plugin directory into ${ZSH_CUSTOM}/plugins/zsh-alphabij
+# Step 1: Link plugin directory into ${ZSH_CUSTOM}/plugins/zsh-alias-bij
 if [ -L "${TARGET_LINK}" ]; then
   EXISTING_TARGET="$(resolve_canonical "${TARGET_LINK}")"
   if [ "${EXISTING_TARGET}" = "${PLUGIN_SRC}" ]; then
@@ -147,7 +147,7 @@ else
   fi
 fi
 
-# Step 2: Atomically register zsh-alphabij in .zshrc plugins=(...)
+# Step 2: Atomically register zsh-alias-bij in .zshrc plugins=(...)
 if [ "${NO_ZSHRC}" -eq 1 ]; then
   printf '[install] Skipping .zshrc update (--no-zshrc).\n'
   exit 0
@@ -166,7 +166,7 @@ cleanup_tmp() {
 trap cleanup_tmp EXIT
 
 ZSHRC_DIR="$(dirname -- "${ZSHRC_FILE}")"
-BACKUP_FILE="${ZSHRC_FILE}.zsh-alphabij.bak"
+BACKUP_FILE="${ZSHRC_FILE}.zsh-alias-bij.bak"
 
 update_zshrc_content() {
   local src_file="$1"
@@ -186,7 +186,7 @@ else:
     text = ""
 
 lines = text.splitlines(keepends=True)
-plugin_name = "zsh-alphabij"
+plugin_name = "zsh-alias-bij"
 token_re = re.compile(r"[^\s()]+")
 start_re = re.compile(r"^([ \t]*plugins\+?=)\((.*)$")
 
@@ -196,7 +196,7 @@ def strip_comment(segment: str) -> str:
     return segment if idx == -1 else segment[:idx]
 
 
-# Check if zsh-alphabij is already registered in any active plugins=(...) block.
+# Check if zsh-alias-bij is already registered in any active plugins=(...) block.
 in_block = False
 found_block_idx = None
 found_block_end = None
@@ -291,7 +291,7 @@ else:
         prefix_sep = "\n"
     if text:
         prefix_sep += "\n"
-    new_text = f"{text}{prefix_sep}# Added by zsh-alphabij installer\nplugins=({plugin_name})\n"
+    new_text = f"{text}{prefix_sep}# Added by zsh-alias-bij installer\nplugins=({plugin_name})\n"
 
 if dst_path:
     with open(dst_path, "w", encoding="utf-8") as f:
@@ -304,12 +304,12 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   rc=0
   update_zshrc_content "${ZSHRC_FILE}" "" || rc=$?
   if [ "${rc}" -eq 10 ]; then
-    printf '[install][dry-run] zsh-alphabij already present in %s (no change).\n' "${ZSHRC_FILE}"
+    printf '[install][dry-run] zsh-alias-bij already present in %s (no change).\n' "${ZSHRC_FILE}"
   elif [ "${rc}" -eq 0 ]; then
     if [ -f "${ZSHRC_FILE}" ] && [ ! -e "${BACKUP_FILE}" ] && [ ! -L "${BACKUP_FILE}" ]; then
       printf '[install][dry-run] Would back up %s to %s\n' "${ZSHRC_FILE}" "${BACKUP_FILE}"
     fi
-    printf '[install][dry-run] Would add zsh-alphabij to plugins=(...) in %s\n' "${ZSHRC_FILE}"
+    printf '[install][dry-run] Would add zsh-alias-bij to plugins=(...) in %s\n' "${ZSHRC_FILE}"
   else
     printf '[install] ERROR: Failed inspecting %s\n' "${ZSHRC_FILE}" >&2
     exit "${rc}"
@@ -321,14 +321,14 @@ if [ ! -d "${ZSHRC_DIR}" ]; then
   mkdir -p -- "${ZSHRC_DIR}"
 fi
 
-TMP_ZSHRC="$(umask 077 && mktemp "${ZSHRC_DIR}/.zshrc.zsh-alphabij.XXXXXX")"
+TMP_ZSHRC="$(umask 077 && mktemp "${ZSHRC_DIR}/.zshrc.zsh-alias-bij.XXXXXX")"
 rc=0
 update_zshrc_content "${ZSHRC_FILE}" "${TMP_ZSHRC}" || rc=$?
 
 if [ "${rc}" -eq 10 ]; then
   rm -f -- "${TMP_ZSHRC}"
   TMP_ZSHRC=""
-  printf '[install] zsh-alphabij already present in %s (no change).\n' "${ZSHRC_FILE}"
+  printf '[install] zsh-alias-bij already present in %s (no change).\n' "${ZSHRC_FILE}"
   exit 0
 elif [ "${rc}" -ne 0 ]; then
   printf '[install] ERROR: Failed updating %s\n' "${ZSHRC_FILE}" >&2
@@ -337,7 +337,7 @@ fi
 
 # Preserve an original backup once before first mutation.
 if [ -f "${ZSHRC_FILE}" ] && [ ! -e "${BACKUP_FILE}" ] && [ ! -L "${BACKUP_FILE}" ]; then
-  TMP_BAK="$(umask 077 && mktemp "${ZSHRC_DIR}/.zshrc.zsh-alphabij-bak.XXXXXX")"
+  TMP_BAK="$(umask 077 && mktemp "${ZSHRC_DIR}/.zshrc.zsh-alias-bij-bak.XXXXXX")"
   cat -- "${ZSHRC_FILE}" > "${TMP_BAK}"
   mv -f -- "${TMP_BAK}" "${BACKUP_FILE}"
   TMP_BAK=""
@@ -346,5 +346,5 @@ fi
 
 mv -f -- "${TMP_ZSHRC}" "${ZSHRC_FILE}"
 TMP_ZSHRC=""
-printf '[install] Added zsh-alphabij to plugins=(...) in %s\n' "${ZSHRC_FILE}"
+printf '[install] Added zsh-alias-bij to plugins=(...) in %s\n' "${ZSHRC_FILE}"
 exit 0

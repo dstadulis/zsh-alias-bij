@@ -8,8 +8,8 @@
       "spec_sha256": "28bf17ef3f8fe7cf123926862f38d215fd0d2b50270dd24de2b524cbf0505173",
       "proof_file": "proofs/UnixAliases/BijectionProofs.lean",
       "vector_file": "tests/vectors/unix_az_vectors.json",
-      "impl_file": "src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh",
-      "impl_sha256": "e453f23596d90b315b060100cc942bda9c82751469f24c77621e5e1ee2828258"
+      "impl_file": "src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh",
+      "impl_sha256": "faaca1f7419533e7dfd2992302e141662d14928fd6928d9273517b54d07adf6e"
     }
   ]
 }

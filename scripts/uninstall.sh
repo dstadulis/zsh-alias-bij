@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Safe, idempotent Oh My Zsh uninstaller for the zsh-alphabij plugin.
+# Safe, idempotent Oh My Zsh uninstaller for the zsh-alias-bij plugin.
 # - Verifies [ -L "$target" ] AND canonical target matches exact
-#   $REPO_DIR/src/plugins/zsh-alphabij before unlinking with `rm --`
+#   $REPO_DIR/src/plugins/zsh-alias-bij before unlinking with `rm --`
 # - Never removes non-symlink directories or foreign symlinks
-# - Atomically removes zsh-alphabij from .zshrc plugins=(...) via mktemp (0600)
+# - Atomically removes zsh-alias-bij from .zshrc plugins=(...) via mktemp (0600)
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/uninstall.sh [OPTIONS]
 
-Safely uninstall the zsh-alphabij Oh My Zsh plugin.
+Safely uninstall the zsh-alias-bij Oh My Zsh plugin.
 
 Options:
   --zsh-custom <dir>  Override Oh My Zsh custom directory
@@ -107,9 +107,9 @@ done
 SCRIPT_CANON="$(resolve_canonical "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname -- "${SCRIPT_CANON}")"
 REPO_DIR="$(resolve_canonical "${SCRIPT_DIR}/..")"
-EXPECTED_SRC="$(resolve_canonical "${REPO_DIR}/src/plugins/zsh-alphabij")"
+EXPECTED_SRC="$(resolve_canonical "${REPO_DIR}/src/plugins/zsh-alias-bij")"
 
-TARGET_LINK="${ZSH_CUSTOM_DIR}/plugins/zsh-alphabij"
+TARGET_LINK="${ZSH_CUSTOM_DIR}/plugins/zsh-alias-bij"
 
 # Step 1: Verify symlink identity strictly before unlinking
 if [ -L "${TARGET_LINK}" ]; then
@@ -132,7 +132,7 @@ else
   printf '[uninstall] Plugin symlink not present (nothing to remove): %s\n' "${TARGET_LINK}"
 fi
 
-# Step 2: Atomically remove zsh-alphabij from .zshrc plugins=(...)
+# Step 2: Atomically remove zsh-alias-bij from .zshrc plugins=(...)
 if [ "${NO_ZSHRC}" -eq 1 ]; then
   printf '[uninstall] Skipping .zshrc update (--no-zshrc).\n'
   exit 0
@@ -165,7 +165,7 @@ with open(src_path, "r", encoding="utf-8") as f:
     text = f.read()
 
 lines = text.splitlines(keepends=True)
-plugin_name = "zsh-alphabij"
+plugin_name = "zsh-alias-bij"
 token_re = re.compile(r"[^\s()]+")
 start_re = re.compile(r"^([ \t]*plugins\+?=)\((.*)$")
 
@@ -245,7 +245,7 @@ for line in lines:
                 remaining = [t for t in tokens if t != plugin_name]
                 changed = True
                 if not remaining and not comment_seg.strip():
-                    # Drop the dedicated zsh-alphabij line cleanly.
+                    # Drop the dedicated zsh-alias-bij line cleanly.
                     continue
                 indent = code_seg[: len(code_seg) - len(code_seg.lstrip(" \t"))]
                 if remaining and comment_seg:
@@ -271,9 +271,9 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   rc=0
   remove_from_zshrc "${ZSHRC_FILE}" "" || rc=$?
   if [ "${rc}" -eq 10 ]; then
-    printf '[uninstall][dry-run] zsh-alphabij not present in %s (no change).\n' "${ZSHRC_FILE}"
+    printf '[uninstall][dry-run] zsh-alias-bij not present in %s (no change).\n' "${ZSHRC_FILE}"
   elif [ "${rc}" -eq 0 ]; then
-    printf '[uninstall][dry-run] Would remove zsh-alphabij from plugins=(...) in %s\n' "${ZSHRC_FILE}"
+    printf '[uninstall][dry-run] Would remove zsh-alias-bij from plugins=(...) in %s\n' "${ZSHRC_FILE}"
   else
     printf '[uninstall] ERROR: Failed inspecting %s\n' "${ZSHRC_FILE}" >&2
     exit "${rc}"
@@ -282,14 +282,14 @@ if [ "${DRY_RUN}" -eq 1 ]; then
 fi
 
 ZSHRC_DIR="$(dirname -- "${ZSHRC_FILE}")"
-TMP_ZSHRC="$(umask 077 && mktemp "${ZSHRC_DIR}/.zshrc.zsh-alphabij.XXXXXX")"
+TMP_ZSHRC="$(umask 077 && mktemp "${ZSHRC_DIR}/.zshrc.zsh-alias-bij.XXXXXX")"
 rc=0
 remove_from_zshrc "${ZSHRC_FILE}" "${TMP_ZSHRC}" || rc=$?
 
 if [ "${rc}" -eq 10 ]; then
   rm -- "${TMP_ZSHRC}"
   TMP_ZSHRC=""
-  printf '[uninstall] zsh-alphabij not present in %s (no change).\n' "${ZSHRC_FILE}"
+  printf '[uninstall] zsh-alias-bij not present in %s (no change).\n' "${ZSHRC_FILE}"
   exit 0
 elif [ "${rc}" -ne 0 ]; then
   printf '[uninstall] ERROR: Failed updating %s\n' "${ZSHRC_FILE}" >&2
@@ -298,5 +298,5 @@ fi
 
 mv -f -- "${TMP_ZSHRC}" "${ZSHRC_FILE}"
 TMP_ZSHRC=""
-printf '[uninstall] Removed zsh-alphabij from plugins=(...) in %s\n' "${ZSHRC_FILE}"
+printf '[uninstall] Removed zsh-alias-bij from plugins=(...) in %s\n' "${ZSHRC_FILE}"
 exit 0

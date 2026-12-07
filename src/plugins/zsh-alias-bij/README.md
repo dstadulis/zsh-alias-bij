@@ -1,9 +1,10 @@
-# `zsh-alphabij` Oh My Zsh Plugin
+# `zsh-alias-bij` Oh My Zsh Plugin
 
 A single consolidated Oh My Zsh plugin implementing a formally verified
 **26-to-26 bijection** between uppercase ASCII letters `A`–`Z` and 26 canonical
-Unix command-line utilities (`7` command-position starters in `aliases` + `19`
-global pipe filters and sinks in `galiases`).
+Unix command-line utilities, partitioned as a disjoint union **`7 ⊔ 19 = 26`**
+(`7` command-position starters in `aliases` + `19` global pipe filters and sinks
+in `galiases`) for **pipe-free Zsh pipeline composition**.
 
 - **Zero startup I/O**: Emits 0 bytes to `stdout` and `stderr` when sourced
   (Powerlevel10k Instant Prompt safe) and performs zero subshell forks at load
@@ -14,8 +15,37 @@ global pipe filters and sinks in `galiases`).
   and Debian/Ubuntu names (`head`, `cut`, `nl`, `sort`, `tail`, `uniq`, `wc`,
   `grep`, `batcat`, `cat`, `fdfind`).
 - **Zsh Plugin Standard compliant**: Supports `zstyle` opt-out and clean
-  teardown via `zsh_alphabij_plugin_unload`
+  teardown via `zsh_alias_bij_plugin_unload`
   ([Zsh Plugin Standard](https://wiki.zshell.dev/community/zsh_plugin_standard)).
+
+---
+
+## Pipeline Composition
+
+`zsh-alias-bij` is built for composing multi-stage Unix pipelines with **zero
+`|` keystrokes**, not just static single-command aliases. Because Zsh's
+`aliases` (`7` starters) and `galiases` (`19` global pipes prefixed with `"| "`)
+are provably disjoint (`7 ⊔ 19 = 26`, `aliases ∩ galiases = ∅`), starters and
+filters never silently shadow one another: any starter begins a stream and every
+subsequent uppercase filter or sink chains directly via whitespace.
+
+```zsh
+# Edit system clipboard in $EDITOR and copy the result back
+# Expands to: clippaste | vipe | clipcopy
+O V C
+
+# Find files, slice top lines, sort, deduplicate, and count
+# Expands to: fd | ghead | gsort | guniq | gwc -l
+D H S U W
+
+# Parse JSON items from clipboard, sort, deduplicate, and copy back
+# Expands to: clippaste | jq -r '.items[]' | gsort | guniq | clipcopy
+O J -r '.items[]' S U C
+
+# Search for TODOs with ripgrep, extract unique filenames, and count them
+# Expands to: rg 'TODO' | gcut -d: -f1 | gsort | guniq | gwc -l
+R 'TODO' K -d: -f1 S U W
+```
 
 ---
 
@@ -59,7 +89,7 @@ global pipe filters and sinks in `galiases`).
 
 ---
 
-## Usage Examples
+## More Pipeline Examples
 
 ```zsh
 # Find JSON files, read them, extract items, sort, deduplicate, count, and page
@@ -93,15 +123,15 @@ Place the following in `~/.zshrc` **before** sourcing Oh My Zsh to skip alias
 registration cleanly:
 
 ```zsh
-zstyle ':omz:plugins:zsh-alphabij' aliases no
+zstyle ':omz:plugins:zsh-alias-bij' aliases no
 ```
 
 ### Runtime Teardown
 
-Call `zsh_alphabij_plugin_unload` to remove all aliases defined by this plugin
+Call `zsh_alias_bij_plugin_unload` to remove all aliases defined by this plugin
 (without touching pre-existing user aliases or Oh My Zsh's `clipcopy` /
 `clippaste` helpers):
 
 ```zsh
-zsh_alphabij_plugin_unload
+zsh_alias_bij_plugin_unload
 ```
