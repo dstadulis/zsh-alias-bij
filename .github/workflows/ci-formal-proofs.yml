@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: CI — Phased Formal Verification Gate
 
 on:
@@ -10,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   formal-verification-gate:
     runs-on: ubuntu-latest
@@ -20,6 +25,32 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Install Zsh, jq & Pinned Lean 4 Toolchain
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl zsh jq
+
+          if [ ! -f lean-toolchain ] || [ -L lean-toolchain ]; then
+            printf 'ERROR: Missing or symlinked lean-toolchain file\n' >&2
+            exit 1
+          fi
+          LEAN_TC="$(tr -d '[:space:]' < lean-toolchain)"
+          if ! printf '%s\n' "$LEAN_TC" | grep -Eq '^leanprover/lean4:v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$'; then
+            printf "ERROR: Invalid lean-toolchain specification: '%s'\n" "$LEAN_TC" >&2
+            exit 1
+          fi
+
+          curl --proto '=https' --tlsv1.2 -sSfL https://elan.lean-lang.org/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$LEAN_TC"
+          rm -f /tmp/elan-init.sh
+          printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+
+          lean --version && zsh --version && jq --version
 
       - name: Enforce TCB, Governance & Phase-Isolation Boundaries
         if: github.event_name == 'pull_request'
@@ -140,13 +171,13 @@ jobs:
               esac
             fi
 
-            # 5) issue-* PRs are strictly confined to src/, tests/, scripts/, nix/, README.md, and exact specs/traceability.json.
+            # 5) issue-* PRs are strictly confined to src/, tests/, scripts/, nix/, flake.nix, flake.lock, README.md, and exact specs/traceability.json.
             if [[ "$HEAD_REF" == issue-* ]]; then
               case "$file" in
-                src/*|tests/*|scripts/*|nix/*|README.md|specs/traceability.json)
+                src/*|tests/*|scripts/*|nix/*|flake.nix|flake.lock|README.md|specs/traceability.json)
                   ;;
                 *)
-                  printf "ERROR: Phase 2 implementation branch '%s' modified path outside allowed issue-* scope (src/, tests/, scripts/, nix/, README.md, specs/traceability.json): %s\n" "$HEAD_REF" "$file" >&2
+                  printf "ERROR: Phase 2 implementation branch '%s' modified path outside allowed issue-* scope (src/, tests/, scripts/, nix/, flake.nix, flake.lock, README.md, specs/traceability.json): %s\n" "$HEAD_REF" "$file" >&2
                   return 1
                   ;;
               esac

@@ -16,8 +16,13 @@
 /CONTRIBUTING.md        @username
 /README.md              @username
 /LICENSE                @username
+/SECURITY.md            @username
+/CODE_OF_CONDUCT.md     @username
+/CHANGELOG.md           @username
 /scripts/               @username
 /nix/                   @username
+/flake.nix              @username
+/flake.lock             @username
 /lakefile.lean          @username
 /lakefile.toml          @username
 /lake-manifest.json     @username

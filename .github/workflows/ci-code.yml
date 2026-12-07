@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: CI — Code, Commit Hygiene & Drift Checks
 
 on:
@@ -10,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-code-and-drift:
     runs-on: ubuntu-latest
@@ -20,6 +25,32 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Install Zsh, jq & Pinned Lean 4 Toolchain
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl zsh jq
+
+          if [ ! -f lean-toolchain ] || [ -L lean-toolchain ]; then
+            printf 'ERROR: Missing or symlinked lean-toolchain file\n' >&2
+            exit 1
+          fi
+          LEAN_TC="$(tr -d '[:space:]' < lean-toolchain)"
+          if ! printf '%s\n' "$LEAN_TC" | grep -Eq '^leanprover/lean4:v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$'; then
+            printf "ERROR: Invalid lean-toolchain specification: '%s'\n" "$LEAN_TC" >&2
+            exit 1
+          fi
+
+          curl --proto '=https' --tlsv1.2 -sSfL https://elan.lean-lang.org/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$LEAN_TC"
+          rm -f /tmp/elan-init.sh
+          printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+
+          lean --version && zsh --version && jq --version
 
       - name: "Verify Linear History & Commit Hygiene (<subsystem>: <summary>)"
         if: github.event_name == 'pull_request'
@@ -143,7 +174,7 @@ jobs:
             make -f Makefile lint
             make -f Makefile build
             make -f Makefile test
-            make -f Makefile check-drift
+            make -f Makefile check-drift-rfc
             make -f Makefile spec-rfc
           else
             make -f Makefile check-all
