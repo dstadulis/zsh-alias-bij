@@ -659,6 +659,159 @@ typeset b_smoke_out=""
 b_smoke_out="$("${ZSH_EXEC}" -f "${B_SMOKE_DIR}/run.zsh")"
 assert_eq "live command-starter B outputs sample file content" "${b_smoke_out}" "bijection-line-1"
 
+print -r -- "[test_unix_aliases] Suite (h): Hermetic installer and uninstaller tests"
+typeset INSTALL_SH="${REPO_ROOT}/scripts/install.sh"
+typeset UNINSTALL_SH="${REPO_ROOT}/scripts/uninstall.sh"
+typeset PLUGIN_DIR_CANON="${REPO_ROOT}/src/plugins/unix-aliases"
+PLUGIN_DIR_CANON="${PLUGIN_DIR_CANON:A}"
+
+assert_eq "scripts/install.sh exists and is executable" "$( [[ -f "${INSTALL_SH}" && -x "${INSTALL_SH}" && ! -L "${INSTALL_SH}" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "scripts/uninstall.sh exists and is executable" "$( [[ -f "${UNINSTALL_SH}" && -x "${UNINSTALL_SH}" && ! -L "${UNINSTALL_SH}" ]] && print -r 1 || print -r 0 )" "1"
+
+# Static check: uninstall.sh must NEVER contain rm -rf
+if grep -Fq 'rm -rf' "${UNINSTALL_SH}"; then
+  fail "scripts/uninstall.sh must never contain 'rm -rf'"
+else
+  pass "scripts/uninstall.sh contains zero 'rm -rf' calls"
+fi
+
+# --help checks
+typeset -i help_rc=0
+"${INSTALL_SH}" --help >/dev/null 2>&1 || help_rc=$?
+assert_eq "install.sh --help exits 0" "${help_rc}" "0"
+help_rc=0
+"${UNINSTALL_SH}" --help >/dev/null 2>&1 || help_rc=$?
+assert_eq "uninstall.sh --help exits 0" "${help_rc}" "0"
+
+# 1) --dry-run must not mutate filesystem or .zshrc
+typeset DRY_HOME="${TEST_TMPDIR}/inst-dry"
+mkdir -p "${DRY_HOME}"
+cat > "${DRY_HOME}/.zshrc" <<'EOF'
+export ZSH="$HOME/.oh-my-zsh"
+plugins=(git docker)
+EOF
+typeset dry_before=""
+dry_before="$(cat "${DRY_HOME}/.zshrc")"
+"${INSTALL_SH}" --zsh-custom "${DRY_HOME}/custom" --zshrc "${DRY_HOME}/.zshrc" --dry-run >/dev/null
+assert_eq "install --dry-run does not create custom/plugins/unix-aliases" "$( [[ ! -e "${DRY_HOME}/custom/plugins/unix-aliases" && ! -L "${DRY_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "install --dry-run does not create backup" "$( [[ ! -e "${DRY_HOME}/.zshrc.unix-aliases.bak" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "install --dry-run leaves .zshrc unchanged" "$(cat "${DRY_HOME}/.zshrc")" "${dry_before}"
+
+# 2) --no-zshrc links plugin without touching .zshrc and preserves user directory permissions
+typeset NOZ_HOME="${TEST_TMPDIR}/inst-nozshrc"
+mkdir -p "${NOZ_HOME}/custom"
+chmod 0700 "${NOZ_HOME}/custom"
+cat > "${NOZ_HOME}/.zshrc" <<'EOF'
+plugins=(git)
+EOF
+"${INSTALL_SH}" --zsh-custom "${NOZ_HOME}/custom" --zshrc "${NOZ_HOME}/.zshrc" --no-zshrc >/dev/null
+assert_eq "install --no-zshrc creates symlink" "$( [[ -L "${NOZ_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+typeset noz_target="${NOZ_HOME}/custom/plugins/unix-aliases"
+assert_eq "install --no-zshrc symlink points to canonical plugin dir" "${noz_target:A}" "${PLUGIN_DIR_CANON}"
+assert_eq "install --no-zshrc leaves .zshrc unmodified" "$(cat "${NOZ_HOME}/.zshrc")" "plugins=(git)"
+typeset custom_mode=""
+custom_mode="$(python3 -c 'import os,stat,sys; print(oct(stat.S_IMODE(os.stat(sys.argv[1]).st_mode)))' "${NOZ_HOME}/custom")"
+assert_eq "install preserves pre-existing user directory mode (0o700, never chmod 755)" "${custom_mode}" "0o700"
+
+# 3) Fresh install, backup-once, 0600 atomic write, idempotent re-install, clean uninstall
+typeset S1_HOME="${TEST_TMPDIR}/inst-single"
+mkdir -p "${S1_HOME}"
+cat > "${S1_HOME}/.zshrc" <<'EOF'
+# User zshrc
+# plugins=(commented-out)
+plugins=(git docker) # keep comment
+EOF
+typeset s1_orig=""
+s1_orig="$(cat "${S1_HOME}/.zshrc")"
+"${INSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
+assert_eq "fresh install creates symlink" "$( [[ -L "${S1_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "fresh install creates one-time backup matching original" "$(cat "${S1_HOME}/.zshrc.unix-aliases.bak")" "${s1_orig}"
+assert_eq "fresh install updates single-line plugins=(...) preserving comment" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker unix-aliases) # keep comment"
+typeset zshrc_mode=""
+zshrc_mode="$(python3 -c 'import os,stat,sys; print(oct(stat.S_IMODE(os.stat(sys.argv[1]).st_mode)))' "${S1_HOME}/.zshrc")"
+assert_eq "atomic mktemp .zshrc update uses 0o600 permissions" "${zshrc_mode}" "0o600"
+
+# Idempotent re-install must not duplicate token or clobber original backup
+typeset s1_after_first=""
+s1_after_first="$(cat "${S1_HOME}/.zshrc")"
+"${INSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
+assert_eq "idempotent re-install leaves .zshrc identical" "$(cat "${S1_HOME}/.zshrc")" "${s1_after_first}"
+assert_eq "idempotent re-install preserves original backup untouched" "$(cat "${S1_HOME}/.zshrc.unix-aliases.bak")" "${s1_orig}"
+
+# Uninstall --dry-run must not mutate anything
+"${UNINSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" --dry-run >/dev/null
+assert_eq "uninstall --dry-run keeps symlink intact" "$( [[ -L "${S1_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "uninstall --dry-run keeps .zshrc intact" "$(cat "${S1_HOME}/.zshrc")" "${s1_after_first}"
+
+# Real uninstall removes symlink and plugin token cleanly
+"${UNINSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
+assert_eq "uninstall removes verified symlink" "$( [[ ! -L "${S1_HOME}/custom/plugins/unix-aliases" && ! -e "${S1_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "uninstall removes unix-aliases from single-line plugins=(...)" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker) # keep comment"
+
+# Idempotent re-uninstall succeeds cleanly
+"${UNINSTALL_SH}" --zsh-custom "${S1_HOME}/custom" --zshrc "${S1_HOME}/.zshrc" >/dev/null
+assert_eq "idempotent re-uninstall leaves .zshrc unchanged" "$(grep '^plugins=' "${S1_HOME}/.zshrc")" "plugins=(git docker) # keep comment"
+
+# 4) Multi-line plugins=(...) install, idempotence, and clean uninstall
+typeset ML_HOME="${TEST_TMPDIR}/inst-multiline"
+mkdir -p "${ML_HOME}"
+cat > "${ML_HOME}/.zshrc" <<'EOF'
+plugins=(
+  git
+  # unix-aliases in comment should not fool parser
+  docker
+)
+EOF
+typeset ml_orig=""
+ml_orig="$(cat "${ML_HOME}/.zshrc")"
+"${INSTALL_SH}" --zsh-custom "${ML_HOME}/custom" --zshrc "${ML_HOME}/.zshrc" >/dev/null
+typeset ml_after=""
+ml_after="$(cat "${ML_HOME}/.zshrc")"
+assert_eq "multi-line install inserts unix-aliases line" "$(grep -c '^  unix-aliases$' "${ML_HOME}/.zshrc")" "1"
+"${INSTALL_SH}" --zsh-custom "${ML_HOME}/custom" --zshrc "${ML_HOME}/.zshrc" >/dev/null
+assert_eq "multi-line re-install is idempotent" "$(cat "${ML_HOME}/.zshrc")" "${ml_after}"
+"${UNINSTALL_SH}" --zsh-custom "${ML_HOME}/custom" --zshrc "${ML_HOME}/.zshrc" >/dev/null
+assert_eq "multi-line uninstall restores exact original .zshrc" "$(cat "${ML_HOME}/.zshrc")" "${ml_orig}"
+
+# 5) Security tests: uninstall.sh MUST refuse foreign directories and foreign/dangling symlinks
+typeset SEC_HOME="${TEST_TMPDIR}/inst-sec"
+mkdir -p "${SEC_HOME}/custom/plugins/unix-aliases" "${SEC_HOME}/foreign-target"
+print -r -- "precious-user-data" > "${SEC_HOME}/custom/plugins/unix-aliases/keep.txt"
+print -r -- "external-canary" > "${SEC_HOME}/foreign-target/canary.txt"
+
+typeset -i sec_rc=0
+"${UNINSTALL_SH}" --zsh-custom "${SEC_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
+assert_eq "security: uninstall refuses to remove non-symlink directory (non-zero rc)" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "security: non-symlink directory contents remain intact" "$(cat "${SEC_HOME}/custom/plugins/unix-aliases/keep.txt")" "precious-user-data"
+
+sec_rc=0
+"${INSTALL_SH}" --zsh-custom "${SEC_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
+assert_eq "security: install refuses to overwrite existing non-symlink directory" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
+
+# Foreign symlink pointing outside $REPO_DIR/src/plugins/unix-aliases
+typeset SEC_LINK_HOME="${TEST_TMPDIR}/inst-sec-link"
+mkdir -p "${SEC_LINK_HOME}/custom/plugins"
+ln -s -- "${SEC_HOME}/foreign-target" "${SEC_LINK_HOME}/custom/plugins/unix-aliases"
+
+sec_rc=0
+"${UNINSTALL_SH}" --zsh-custom "${SEC_LINK_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
+assert_eq "security: uninstall refuses foreign symlink pointing outside repo plugin dir" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "security: foreign symlink was NOT removed" "$( [[ -L "${SEC_LINK_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "security: foreign target contents remain intact" "$(cat "${SEC_HOME}/foreign-target/canary.txt")" "external-canary"
+
+sec_rc=0
+"${INSTALL_SH}" --zsh-custom "${SEC_LINK_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
+assert_eq "security: install refuses to overwrite foreign symlink" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
+
+# Dangling symlink pointing to nonexistent external path
+typeset SEC_DANGLE_HOME="${TEST_TMPDIR}/inst-sec-dangle"
+mkdir -p "${SEC_DANGLE_HOME}/custom/plugins"
+ln -s -- "${TEST_TMPDIR}/does-not-exist-foreign" "${SEC_DANGLE_HOME}/custom/plugins/unix-aliases"
+sec_rc=0
+"${UNINSTALL_SH}" --zsh-custom "${SEC_DANGLE_HOME}/custom" --no-zshrc >/dev/null 2>&1 || sec_rc=$?
+assert_eq "security: uninstall refuses dangling foreign symlink" "$( [[ ${sec_rc} -ne 0 ]] && print -r 1 || print -r 0 )" "1"
+assert_eq "security: dangling foreign symlink was NOT removed" "$( [[ -L "${SEC_DANGLE_HOME}/custom/plugins/unix-aliases" ]] && print -r 1 || print -r 0 )" "1"
+
 print -r -- ""
 print -r -- "[test_unix_aliases] Summary: ${PASS_COUNT} passed, ${FAIL_COUNT} failed, ${SKIP_COUNT} skipped."
 if [[ ${FAIL_COUNT} -ne 0 ]]; then
