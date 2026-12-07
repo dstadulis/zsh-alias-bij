@@ -5,7 +5,7 @@
 - **Formal Spec Module**: `specs/UnixAliases/Bijection.lean`
 - **Proof Module**: `proofs/UnixAliases/BijectionProofs.lean`
 - **Conformance Vectors**: `tests/vectors/unix_az_vectors.json`
-- **Implementation Target**: `src/plugins/unix-aliases/unix-aliases.plugin.zsh`
+- **Implementation Target**: `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`
 - **Status**: `Draft (RFC Phase)`
 
 ---
@@ -22,7 +22,7 @@ macOS Homebrew (`g*` GNU coreutils) and Linux/NixOS unprefixed toolchains, and
 silently emit startup output that violates Powerlevel10k Instant Prompt.
 
 This RFC specifies a **single consolidated Oh My Zsh plugin**
-(`src/plugins/unix-aliases/unix-aliases.plugin.zsh`) backed by a **machine-checked
+(`src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`) backed by a **machine-checked
 Lean 4 specification** (`specs/UnixAliases/Bijection.lean`) that locks a total,
 collision-free **26-to-26 bijection** between the uppercase ASCII alphabet
 `UpperLetter` (`A`–`Z`) and 26 distinct canonical Unix utilities
@@ -49,14 +49,14 @@ D '\.json$' X cat J '.items[]' S U W L
 
 All 26 aliases are delivered through a single, self-contained Oh My Zsh plugin:
 
-- **Canonical plugin path**: `src/plugins/unix-aliases/unix-aliases.plugin.zsh`
+- **Canonical plugin path**: `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`
 - **No multi-file alias fragmentation**: Every alias, cross-platform binary
   resolution rule, `zstyle` opt-out check, and unload hook lives in one audited
   entry file tracked via SHA-256 in `specs/traceability.json`.
 - **Zsh Plugin Standard alignment**: Follows the
   [Zsh Plugin Standard](https://wiki.zshell.dev/community/zsh_plugin_standard)
   for `ZERO` path detection, zero global namespace pollution beyond documented
-  symbols, and deterministic plugin teardown (`unix_aliases_plugin_unload`).
+  symbols, and deterministic plugin teardown (`zsh_alphabij_plugin_unload`).
 
 ### 2.2 Locked 26-to-26 `UpperLetter <-> CanonicalTool` Bijection Table
 
@@ -178,7 +178,7 @@ cross-platform `lib/clipboard.zsh` helpers:
 ### 2.6 Powerlevel10k Instant Prompt Startup Contract
 
 Powerlevel10k Instant Prompt flags any console output printed during `.zshrc`
-initialization. Therefore, sourcing `unix-aliases.plugin.zsh` enforces a strict
+initialization. Therefore, sourcing `zsh-alphabij.plugin.zsh` enforces a strict
 **Zero Startup I/O Contract**:
 
 - **Zero bytes to `stdout`**, **zero bytes to `stderr`** under all execution
@@ -197,23 +197,23 @@ initialization. Therefore, sourcing `unix-aliases.plugin.zsh` enforces a strict
    - Users can disable alias registration without removing the plugin from
      `plugins=(...)` by placing the following before sourcing Oh My Zsh:
      ```zsh
-     zstyle ':omz:plugins:unix-aliases' aliases no
+     zstyle ':omz:plugins:zsh-alphabij' aliases no
      ```
-   - When `:omz:plugins:unix-aliases` `aliases` evaluates to `no` (checked via
-     `zstyle -T ':omz:plugins:unix-aliases' aliases` or explicit `no` match),
+   - When `:omz:plugins:zsh-alphabij` `aliases` evaluates to `no` (checked via
+     `zstyle -T ':omz:plugins:zsh-alphabij' aliases` or explicit `no` match),
      the plugin installs zero `aliases` and zero `galiases`, emits zero output,
-     and still exposes a clean `unix_aliases_plugin_unload` function.
-2. **Clean Teardown (`unix_aliases_plugin_unload`)**:
+     and still exposes a clean `zsh_alphabij_plugin_unload` function.
+2. **Clean Teardown (`zsh_alphabij_plugin_unload`)**:
    - Implements the
      [Zsh Plugin Standard unload contract](https://wiki.zshell.dev/community/zsh_plugin_standard#unload-function):
      - Tracks keys installed by the plugin in private global arrays
-       `_UNIX_ALIASES_CMD_KEYS` and `_UNIX_ALIASES_GLOBAL_KEYS`.
-     - Calling `unix_aliases_plugin_unload` removes every tracked command alias
+       `_ZSH_ALPHABIJ_CMD_KEYS` and `_ZSH_ALPHABIJ_GLOBAL_KEYS`.
+     - Calling `zsh_alphabij_plugin_unload` removes every tracked command alias
        from `aliases` (`unalias -- "$k"`) and every tracked global alias from
        `galiases` (`unalias -g -- "$k"`), unsets plugin internal state arrays,
        unfunctions internal helper functions, and unfunctions
-       `unix_aliases_plugin_unload` itself.
-     - Re-sourcing the plugin after `unix_aliases_plugin_unload` cleanly
+       `zsh_alphabij_plugin_unload` itself.
+     - Re-sourcing the plugin after `zsh_alphabij_plugin_unload` cleanly
        restores the full 26-letter bijection.
 
 ---
@@ -254,7 +254,7 @@ under mapping ID `INV-0002-unix-az-bijection`.
 To bridge the Lean 4 formal specification and the runtime Zsh plugin (Tier 2
 drift prevention), `tests/vectors/unix_az_vectors.json` encodes deterministic
 machine-readable test vectors validated by `make gen-vectors` and replayed by
-`tests/test_unix_aliases.zsh`:
+`tests/test_zsh_alphabij.zsh`:
 
 - **`schema_version`**: `1`
 - **`spec_module`**: `"specs/UnixAliases/Bijection.lean"`
@@ -272,18 +272,18 @@ machine-readable test vectors validated by `make gen-vectors` and replayed by
   `requires_tools` metadata so CI runners verify core pipelines unconditionally
   and extended utilities whenever present on `$PATH`.
 
-Phase 2 `tests/test_unix_aliases.zsh` MUST verify:
+Phase 2 `tests/test_zsh_alphabij.zsh` MUST verify:
 
 1. Zero `stdout` and zero `stderr` bytes emitted when sourcing
-   `unix-aliases.plugin.zsh` (Powerlevel10k Instant Prompt test).
+   `zsh-alphabij.plugin.zsh` (Powerlevel10k Instant Prompt test).
 2. Exact 7 command aliases in `aliases` and 19 global aliases in `galiases` with
    empty intersection and total coverage of `A`–`Z`.
 3. Every resolved expansion matches either `canonical_expansion` or a valid
    fallback derived from `portable_binaries` / `portable_expansion`.
 4. Zero mutations to any identifier in `reserved_identifiers`.
-5. `zstyle ':omz:plugins:unix-aliases' aliases no` prevents all 26 alias
+5. `zstyle ':omz:plugins:zsh-alphabij' aliases no` prevents all 26 alias
    registrations.
-6. `unix_aliases_plugin_unload` removes all 26 plugin-registered aliases and
+6. `zsh_alphabij_plugin_unload` removes all 26 plugin-registered aliases and
    cleans up plugin state cleanly.
 7. Deterministic replay of all applicable `pipeline_smoke_tests`.
 
@@ -312,7 +312,7 @@ On standard macOS installations with case-insensitive APFS filesystems,
 `W` at the filesystem level if a user invokes `W` in command position without
 an alias.
 
-With `unix-aliases` loaded:
+With `zsh-alphabij` loaded:
 
 - Lowercase `w` continues to resolve directly to `/usr/bin/w` because Zsh's
   `aliases` and `galiases` lookups are case-sensitive.
@@ -340,12 +340,12 @@ shell word:
 
 ### 5.4 Threat Model & Trusted Computing Base (TCB)
 
-- **Zero dynamic `eval`**: `unix-aliases.plugin.zsh` MUST NOT call `eval` on
+- **Zero dynamic `eval`**: `zsh-alphabij.plugin.zsh` MUST NOT call `eval` on
   environment variables, filenames, or user data.
 - **No symlinks**: Both `specs/` and `src/` reject symbolic links via
   `make lint` and `make check-drift`.
 - **Tamper-evident traceability**: `specs/UnixAliases/Bijection.lean` and
-  `src/plugins/unix-aliases/unix-aliases.plugin.zsh` are SHA-256 pinned in
+  `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh` are SHA-256 pinned in
   `specs/traceability.json` and audited by `make check-drift` and
   `make proof-strict`.
 
@@ -354,9 +354,9 @@ shell word:
 ## 6. Declarative Packaging (`nix/` & `flake.nix`)
 
 Phase 2 packaging (`nix/` and `flake.nix`) provides reproducible installation
-of the Oh My Zsh plugin (`share/zsh/plugins/unix-aliases/unix-aliases.plugin.zsh`)
-and an optional declarative Nix/Lix tool bundle covering all 26 canonical
-utilities from `nixpkgs`:
+of the Oh My Zsh plugin (`share/zsh/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`)
+and an optional declarative Nix/Lix tool bundle (`zsh-alphabij-env`) covering
+all 26 canonical utilities from `nixpkgs`:
 
 | Letter(s) | Utility Binary | `nixpkgs` Package Attribute | Platform / Priority Notes |
 | :--- | :--- | :--- | :--- |
