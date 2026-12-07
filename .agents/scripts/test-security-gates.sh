@@ -516,8 +516,8 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
     )
 
     for ok_p in (
-        "src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh",
-        "tests/test_zsh_alphabij.zsh",
+        "src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh",
+        "tests/test_zsh_alias_bij.zsh",
         "scripts/install.sh",
         "nix/package.nix",
         "flake.nix",
@@ -603,7 +603,7 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
         "cat specs/Protocol/Basic.lean",
         "./.agents/scripts/check-traceability.sh",
         'python3 -c "print(1 << 2)"',
-        "zsh -n src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh",
+        "zsh -n src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh",
         "bash -n scripts/install.sh",
         "cat <<\\EOF > src/lib.rs\nfn ok() {}\nEOF",
         "cat <<'EOF' > src/lib.rs\n// Valid code: don't fail on apostrophe\nfn main() {}\nEOF",

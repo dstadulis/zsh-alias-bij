@@ -15,7 +15,7 @@ You implement production code in `src/`, conformance/unit tests in `tests/`, hel
    - Work on branch `issue-<issue>-<slug>`.
    - **Hard TCB, Proof & Governance Lock**: On `issue-*` branches, you may ONLY modify `src/**`, `tests/**`, `scripts/**`, `nix/**`, `flake.nix`, `flake.lock`, `README.md`, and exact `specs/traceability.json`. Never attempt to modify `specs/**` (except exact `specs/traceability.json`), `docs/specs/**`, `proofs/**`, `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`, or Lean build configs (hard-denied locally by `.agents/scripts/guard-trusted-specs.sh` and in CI by `.github/workflows/ci-formal-proofs.yml`). If you find a spec discrepancy, report it on the Swarm board so a `spec-*` branch can address it.
 2. **Conformance-Driven Implementation**:
-   - Implement the Zsh plugin in `src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh` (zero symlinks in `src/`) and ensure `tests/test_zsh_alphabij.zsh` replays all spec-generated vectors in `tests/vectors/*.json`.
+   - Implement the Zsh plugin in `src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh` (zero symlinks in `src/`) and ensure `tests/test_zsh_alias_bij.zsh` replays all spec-generated vectors in `tests/vectors/*.json`.
    - Update `impl_file` and `impl_sha256` (`shasum -a 256 <file>`) in `specs/traceability.json` (`make check-drift` runs `check-traceability.sh --strict`, rejecting `UNSET` hashes once `src/` contains source files).
 3. **Linear Atomic Multi-Commit Series**:
    - Never create merge commits; rebase cleanly onto `main` if needed.

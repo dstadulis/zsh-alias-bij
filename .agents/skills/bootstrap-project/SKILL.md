@@ -23,7 +23,7 @@ Because `.agents/**` and `.github/**` belong to the locked Governance TCB, boots
      - `"lifter"`: `"none" | "aeneas" | "alphaproof"`
      - `"allowed_subsystems"`: `["docs", "specs", "proofs", "src", "tests", "build", "ci", "agents", "nix", "scripts"]`
 4. **Scaffold `src/` & Conformance Vector Harness (When Applicable)**:
-   - For `"language": "zsh"`, `Makefile` statically syntax-checks `src/` and `tests/` `.zsh` files (`zsh -n`) and `scripts/*.sh` (`bash -n`), verifies zero symlinks in `src/`, validates `tests/vectors/*.json`, and runs `tests/test_zsh_alphabij.zsh` (via `ZSH_BIN` or `zsh` on `$PATH`) when present.
+   - For `"language": "zsh"`, `Makefile` statically syntax-checks `src/` and `tests/` `.zsh` files (`zsh -n`) and `scripts/*.sh` (`bash -n`), verifies zero symlinks in `src/`, validates `tests/vectors/*.json`, and runs `tests/test_zsh_alias_bij.zsh` (via `ZSH_BIN` or `zsh` on `$PATH`) when present.
    - Update `impl_file` and `impl_sha256` (`shasum -a 256 <file>`) in `specs/traceability.json` once `src/` contains source files.
 5. **Verify & Commit Atomically**:
    - Run `make check-all` (runs `test-security`, `lint`, `build`, `test`, `check-drift`, and `proof-strict`).
