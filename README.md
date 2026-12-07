@@ -1,16 +1,167 @@
 # `aliases` — Formally Verified `A`–`Z` Unix Utility Oh My Zsh Plugin
 
-A formally verified Oh My Zsh plugin (`src/plugins/unix-aliases/unix-aliases.plugin.zsh`) implementing a **26-letter uppercase `A`–`Z` Unix utility alias bijection**, engineered on the **FOSS Agentic Forge** trust architecture:
+A formally verified, single-file Oh My Zsh plugin ([`src/plugins/unix-aliases/unix-aliases.plugin.zsh`](./src/plugins/unix-aliases/unix-aliases.plugin.zsh)) implementing a **total, collision-free 26-to-26 bijection** between uppercase ASCII letters `A`–`Z` and 26 canonical Unix utilities (`7` command-position starters in `aliases` + `19` global pipe filters and sinks in `galiases`), engineered on the **FOSS Agentic Forge** trust architecture.
 
-1. **AlphaProof Code (~1% Trusted Spec vs. ~99% Untrusted Work) Separation**:
-   - **Specification TCB (`docs/specs/`, `specs/`)**: Lean 4 formal model of the 26-letter `A`–`Z` bijection and security invariants, isolated to `spec-*` branches.
-   - **Machine-Checked Proofs (`proofs/`)**: Zero-`sorry`, zero-axiom Lean 4 proofs verified fail-closed by the Lean 4 kernel (`make proof-strict`, pinned to `leanprover/lean4:v4.36.0` in [`lean-toolchain`](./lean-toolchain)), isolated to `proof-*` branches.
-   - **Implementation, Tests, Installer & Nix Packaging (`src/`, `tests/`, `scripts/`, `nix/`, `flake.nix`)**: Production Zsh plugin, conformance vector test runner, idempotent installer, and Nix flake/package derivation, isolated to `issue-*` branches.
-   - **Governance & Build TCB (`.agents/`, `.github/`, `AGENTS.md`, `Makefile`, `lean-toolchain`)**: Fail-closed `PreToolUse`, `PostToolUse`, and `Stop` hooks, 267-check adversarial security regression suite (`make test-security`), and static `Makefile` dispatch (`"language": "zsh"`), isolated to `gov-*` branches.
-2. **3-Tier Drift Prevention (`make check-drift` & `make check-drift-rfc`)**:
-   - **Tier 1**: Strict SHA-256 traceability lock (`specs/traceability.json` via `check-traceability.sh --strict` on Phase 2 and `--rfc` via `make check-drift-rfc` on Phase 1 `spec-*` branches) with exact APFS case checks, zero symlinks in `src/` and `specs/`, and zero shadow specs.
-   - **Tier 2**: Deterministic JSON conformance vectors (`tests/vectors/*.json`) validated by `make gen-vectors` and replayed against the Zsh plugin by `make test`.
-   - **Tier 3**: Declarative lifter hook (`"lifter": "none"` for pure Zsh + Tier 1/2 conformance verification).
+- **Machine-Checked in Lean 4**: All 7 bijection, disjointness, partition (`7 + 19 = 26`), expansion syntax, and reserved-identifier collision-safety invariants are formalized in [`specs/UnixAliases/Bijection.lean`](./specs/UnixAliases/Bijection.lean) and proved with **zero `sorry` and zero axioms** in [`proofs/UnixAliases/BijectionProofs.lean`](./proofs/UnixAliases/BijectionProofs.lean) (pinned to `leanprover/lean4:v4.36.0` in [`lean-toolchain`](./lean-toolchain)).
+- **Powerlevel10k Instant Prompt Safe**: Emits **0 bytes** to `stdout`/`stderr` at load time, performs **zero subshell forks** during initialization (pure `$commands` / `$functions` hash lookups), and runs cleanly under empty `PATH=""` and strict Zsh options (`nounset`, `ksh_arrays`, `sh_word_split`, `err_exit`, `no_function_argzero`).
+- **Cross-Platform Resolution**: Automatically prefers macOS Homebrew GNU coreutils (`ghead`, `gcut`, `gnl`, `gsort`, `gtail`, `guniq`, `gwc`), `pcre2grep`, `bat`, and `fd`, falling back cleanly to unprefixed Linux/NixOS and Debian/Ubuntu binaries (`head`, `cut`, `nl`, `sort`, `tail`, `uniq`, `wc`, `grep`, `batcat`, `cat`, `fdfind`) plus non-clobbering `clipcopy`/`clippaste` fallbacks when sourced outside Oh My Zsh.
+- **Zsh Plugin Standard Compliant**: Supports declarative `zstyle` opt-out and ownership-checked runtime teardown via `unix_aliases_plugin_unload` ([Zsh Plugin Standard](https://wiki.zshell.dev/community/zsh_plugin_standard)).
+
+---
+
+## Complete `A`–`Z` Bijection Cheatsheet
+
+Every uppercase ASCII letter `A`–`Z` maps to exactly one canonical tool across two disjoint Zsh alias tables (`aliases ∩ galiases = ∅`, zero overlap with all 38 reserved lowercase/Zsh/Oh My Zsh identifiers):
+
+| Letter | Kind | Zsh Table | Canonical Expansion | Portable Fallback | Role |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `A` | `globalPipe` | `galiases` | `\| awk` | `\| awk` | Column/record stream processor |
+| `B` | `command` | `aliases` | `bat` | `bat` -> `batcat` -> `cat` | Syntax-highlighted file viewer |
+| `C` | `globalPipe` | `galiases` | `\| clipcopy` | OMZ `clipcopy`, else `pbcopy` / `wl-copy` / `xclip` / `xsel` | Pipe stdout to system clipboard |
+| `D` | `command` | `aliases` | `fd` | `fd` -> `fdfind` | Fast directory & file finder |
+| `E` | `globalPipe` | `galiases` | `\| sed -E` | `\| sed -E` | Extended regex stream editor |
+| `F` | `command` | `aliases` | `fzf` | `fzf` | Interactive fuzzy finder |
+| `G` | `globalPipe` | `galiases` | `\| pcre2grep --color=auto` | `\| grep --color=auto` | PCRE2 / regex line filter |
+| `H` | `globalPipe` | `galiases` | `\| ghead` | `\| head` | Leading lines filter |
+| `I` | `globalPipe` | `galiases` | `\| ifne` | `\| ifne` | Run command only if stdin non-empty |
+| `J` | `globalPipe` | `galiases` | `\| jq` | `\| jq` | JSON query & transform filter |
+| `K` | `globalPipe` | `galiases` | `\| gcut` | `\| cut` | Delimited field cutter |
+| `L` | `globalPipe` | `galiases` | `\| less -FRX` | `\| less -FRX` | Smart ANSI-preserving pager |
+| `M` | `globalPipe` | `galiases` | `\| mlr` | `\| mlr` | Miller CSV/TSV/JSONL processor |
+| `N` | `globalPipe` | `galiases` | `\| gnl -ba` | `\| nl -ba` | Number all lines (including blank) |
+| `O` | `command` | `aliases` | `clippaste` | OMZ `clippaste`, else `pbpaste` / `wl-paste` / `xclip` / `xsel` | Emit system clipboard to stdout |
+| `P` | `globalPipe` | `galiases` | `\| parallel` | `\| parallel` | GNU Parallel concurrent job runner |
+| `Q` | `command` | `aliases` | `chronic` | `chronic` | Run command silently unless it fails |
+| `R` | `command` | `aliases` | `rg` | `rg` | Ripgrep recursive text search |
+| `S` | `globalPipe` | `galiases` | `\| gsort` | `\| sort` | GNU / POSIX line sorter |
+| `T` | `globalPipe` | `galiases` | `\| gtail` | `\| tail` | Trailing lines / follow filter |
+| `U` | `globalPipe` | `galiases` | `\| guniq` | `\| uniq` | Adjacent duplicate line filter |
+| `V` | `globalPipe` | `galiases` | `\| vipe` | `\| vipe` | Interactive `$EDITOR` pipeline stage |
+| `W` | `globalPipe` | `galiases` | `\| gwc -l` | `\| wc -l` | Line counter |
+| `X` | `globalPipe` | `galiases` | `\| xargs` | `\| xargs` | Argument-list batch executor |
+| `Y` | `globalPipe` | `galiases` | `\| yq` | `\| yq` | YAML/TOML/XML query processor |
+| `Z` | `command` | `aliases` | `zi` | `zi` (`eval "$(zoxide init zsh)"`) | Interactive `zoxide` directory jump |
+
+### Pipeline Examples
+
+```zsh
+# Find JSON files, read contents, extract items, sort, deduplicate, count, page
+D '\.json$' X cat J -r '.items[]' S U W L
+
+# Slice field 2 of colon-delimited records, number every line, copy to clipboard
+cat records.txt K -d: -f2 N C
+
+# Search with ripgrep, filter regex matches, edit stream in $EDITOR, count lines
+R 'TODO' G 'urgent' V W
+
+# Convert CSV to JSON via Miller and project keys with jq
+cat data.csv M --icsv --ojson cat J -r '.[] | "\(.k)=\(.v)"'
+
+# Query YAML with yq and inspect top 20 lines
+cat service.yaml Y '.endpoints' H -n 20
+```
+
+> **Quoting & Case-Sensitivity Notes**:
+> - CLI flags (`-A`, `-G`, `-S`), variables (`$A`, `${X}`), assignments (`M=1`), and quoted strings (`'L'`, `"W"`, `\S`) are never expanded as global aliases.
+> - Lowercase commands—including Zsh's `r` builtin and POSIX/BSD `w` (even on macOS case-insensitive APFS)—remain completely untouched because Zsh alias lookup is strictly case-sensitive.
+
+---
+
+## Installation & Uninstallation
+
+### 1. Oh My Zsh (Recommended Automated Installer)
+
+Use [`scripts/install.sh`](./scripts/install.sh) to link `src/plugins/unix-aliases` into `${ZSH_CUSTOM:-${ZSH:-$HOME/.oh-my-zsh}/custom}/plugins/unix-aliases` and atomically register `unix-aliases` in your `.zshrc` `plugins=(...)` list (preserving a one-time `.zshrc.unix-aliases.bak` backup via race-free `0600` `mktemp` writes without altering permissions on pre-existing user directories):
+
+```bash
+# Preview changes without modifying any files
+./scripts/install.sh --dry-run
+
+# Install idempotently (safe to re-run)
+./scripts/install.sh
+
+# Link plugin only without touching ~/.zshrc
+./scripts/install.sh --no-zshrc
+
+# Custom target paths
+./scripts/install.sh --zsh-custom "$HOME/.oh-my-zsh/custom" --zshrc "$HOME/.zshrc"
+```
+
+To uninstall safely, run [`scripts/uninstall.sh`](./scripts/uninstall.sh). Before unlinking, it verifies both `[ -L "$target" ]` and that the canonical symlink target matches exact `<repo>/src/plugins/unix-aliases` (refusing to remove non-symlink directories or foreign symlinks), then atomically removes `unix-aliases` from `.zshrc`:
+
+```bash
+./scripts/uninstall.sh --dry-run
+./scripts/uninstall.sh
+```
+
+### 2. Manual Sourcing (Standalone / Any Zsh Framework)
+
+Source the single plugin file directly from `~/.zshrc` (standalone fallback `clipcopy`/`clippaste` helpers activate automatically if neither Oh My Zsh's `lib/clipboard.zsh` nor a `clipcopy`/`clippaste` command is present):
+
+```zsh
+source /path/to/aliases/src/plugins/unix-aliases/unix-aliases.plugin.zsh
+```
+
+### 3. Nix / Lix Flake (Plugin + All 26 Canonical Tools)
+
+[`flake.nix`](./flake.nix), [`nix/default.nix`](./nix/default.nix), and [`nix/package.nix`](./nix/package.nix) package the plugin derivation (`$out/share/zsh/plugins/unix-aliases/unix-aliases.plugin.zsh`) alongside the complete 26-tool runtime toolchain (with `lib.hiPrio pkgs.parallel` over `lib.lowPrio pkgs.moreutils` to resolve the `parallel` binary collision cleanly):
+
+```bash
+# Install both the unix-aliases plugin and all 26 canonical Unix tools atomically
+nix profile install .#unix-aliases-env
+
+# Build just the Oh My Zsh plugin derivation
+nix build .#default
+
+# Enter a reproducible shell with zsh, jq, bash, and all 26 utilities
+nix develop
+```
+
+Home Manager / NixOS users can consume `overlays.default` (`pkgs.unix-aliases`) or reference `${pkgs.unix-aliases}/share/zsh/plugins/unix-aliases/unix-aliases.plugin.zsh`.
+
+### 4. macOS Homebrew Optional Toolchain
+
+On macOS, install the canonical GNU and modern CLI utilities via Homebrew (the plugin automatically detects `g*`-prefixed GNU coreutils when present):
+
+```bash
+brew install gawk bat fd gnu-sed fzf pcre2 coreutils moreutils jq less miller parallel ripgrep findutils yq zoxide
+brew link --overwrite parallel
+```
+
+---
+
+## Configuration & Unloading
+
+### Declarative Opt-Out (`zstyle`)
+
+Disable alias registration without removing `unix-aliases` from `plugins=(...)` by placing the following in `~/.zshrc` **before** sourcing Oh My Zsh:
+
+```zsh
+zstyle ':omz:plugins:unix-aliases' aliases no
+```
+
+### Runtime Teardown (`unix_aliases_plugin_unload`)
+
+Remove all aliases defined by this plugin (preserving pre-existing user aliases, Zsh defaults, Oh My Zsh `clipcopy`/`clippaste`, and any user-overridden definitions via value/body ownership checks):
+
+```zsh
+unix_aliases_plugin_unload
+```
+
+---
+
+## Formal Verification & Trust Architecture
+
+This repository enforces **AlphaProof Code (~1% Trusted Spec vs. ~99% Untrusted Work)** separation plus **3-Tier Drift Prevention**:
+
+1. **Specification TCB ([`docs/specs/0001-unix-az-alias-bijection.md`](./docs/specs/0001-unix-az-alias-bijection.md), [`specs/UnixAliases/Bijection.lean`](./specs/UnixAliases/Bijection.lean))**:
+   - Formalizes `UpperLetter` (`A`–`Z`), `CanonicalTool` (26 utilities), `AliasKind` (`command | globalPipe`), `specOf`, `registry`, and all 7 security/structural invariants (`ToolMapInjective`, `ToolMapSurjective`, `ToolMapBijective`, `RegistryPairwiseDistinct`, `PartitionDisjointAndComplete`, `GlobalPipeSyntaxSound`, `DisjointFromReserved`), locked by SHA-256 in [`specs/traceability.json`](./specs/traceability.json).
+2. **Machine-Checked Proofs ([`proofs/UnixAliases/BijectionProofs.lean`](./proofs/UnixAliases/BijectionProofs.lean))**:
+   - Discharges all 7 invariants and combined theorem `all_invariants_hold` under the Lean 4.36.0 kernel with zero `sorry`, zero `admit`, and zero soundness-bypassing axioms (`make proof-strict`).
+3. **Conformance, Strict Zsh, Powerlevel10k & Installer Verification ([`tests/vectors/unix_az_vectors.json`](./tests/vectors/unix_az_vectors.json), [`tests/test_unix_aliases.zsh`](./tests/test_unix_aliases.zsh))**:
+   - Replays all 26 conformance vectors against live host `$PATH`, synthetic GNU-prefixed macOS stubs, and synthetic unprefixed Linux/Debian stubs; verifies zero stdout/stderr bytes (Powerlevel10k Instant Prompt), strict Zsh options (`nounset`, `ksh_arrays`, `sh_word_split`, `err_exit`, `no_function_argzero`), `zstyle` opt-out, ownership-checked teardown, all 12 live `pipeline_smoke_tests`, and hermetic installer/uninstaller security tests.
+4. **Governance & Security Gate TCB ([`.agents/hooks.json`](./.agents/hooks.json), [`Makefile`](./Makefile))**:
+   - Fail-closed `PreToolUse`, `PostToolUse`, and `Stop` hooks, static `jq`-validated `Makefile` dispatch (`"language": "zsh"`), and a 267-assertion adversarial security regression suite (`make test-security`).
 
 ---
 
@@ -41,13 +192,13 @@ make proof-strict     # Phase 2 strict Lean 4 kernel gate (zero sorry/admit/axio
 | [`CHANGELOG.md`](./CHANGELOG.md) | Release history (Keep a Changelog) | `gov-*` branch (`CODEOWNERS`) |
 | [`Makefile`](./Makefile) | Static `jq`-validated Zsh build, lint, test, security, drift, and Lean 4 proof gates | `gov-*` branch (`CODEOWNERS`) |
 | [`lean-toolchain`](./lean-toolchain) | Pinned Lean 4 toolchain (`leanprover/lean4:v4.36.0`) for local & CI kernel verification | `gov-*` branch (`CODEOWNERS`) |
-| [`docs/specs/`](./docs/specs/0000-rfc-template.md) | **Specification TCB**: RFC design documents | `spec-*` branch only (`CODEOWNERS`) |
-| [`specs/`](./specs/Protocol/Basic.lean) | **Specification TCB (~1%)**: Lean 4 formal specifications & `traceability.json` | `spec-*` branch (`traceability.json` also on `issue-*`/`gov-*`) |
-| [`proofs/`](./proofs/Protocol/BasicProofs.lean) | **Formal Proofs (~99%)**: Zero-`sorry` Lean 4 proofs discharging `specs/` | `proof-*` branch only (`CODEOWNERS`) |
-| `src/` | **Plugin Implementation**: `src/plugins/unix-aliases/unix-aliases.plugin.zsh` | `issue-*` / `gov-*` branch (`CODEOWNERS`) |
-| [`tests/`](./tests/vectors/basic_vectors.json) | **Conformance & Unit Tests**: `tests/vectors/*.json` + `tests/test_unix_aliases.zsh` | `spec-*` (`vectors/`) & `issue-*` (`CODEOWNERS`) |
-| `scripts/` | **Installer & Utility Scripts**: Idempotent Oh My Zsh setup & verification scripts | `issue-*` / `gov-*` branch (`CODEOWNERS`) |
-| `nix/`, `flake.nix` | **Declarative Packaging**: Reproducible Nix flake and derivation for `unix-aliases` | `issue-*` / `gov-*` branch (`CODEOWNERS`) |
+| [`docs/specs/`](./docs/specs/0001-unix-az-alias-bijection.md) | **Specification TCB**: RFC-0001 design document for the `A`–`Z` bijection | `spec-*` branch only (`CODEOWNERS`) |
+| [`specs/`](./specs/UnixAliases/Bijection.lean) | **Specification TCB (~1%)**: Lean 4 formal specification & [`traceability.json`](./specs/traceability.json) | `spec-*` branch (`traceability.json` also on `issue-*`/`gov-*`) |
+| [`proofs/`](./proofs/UnixAliases/BijectionProofs.lean) | **Formal Proofs (~99%)**: Zero-`sorry` Lean 4 proofs discharging `specs/` | `proof-*` branch only (`CODEOWNERS`) |
+| [`src/`](./src/plugins/unix-aliases/unix-aliases.plugin.zsh) | **Plugin Implementation**: Consolidated Oh My Zsh plugin & [plugin README](./src/plugins/unix-aliases/README.md) | `issue-*` / `gov-*` branch (`CODEOWNERS`) |
+| [`tests/`](./tests/vectors/unix_az_vectors.json) | **Conformance & Unit Tests**: `unix_az_vectors.json` + [`test_unix_aliases.zsh`](./tests/test_unix_aliases.zsh) | `spec-*` (`vectors/`) & `issue-*` (`CODEOWNERS`) |
+| [`scripts/`](./scripts/install.sh) | **Installer & Uninstaller**: Idempotent [`install.sh`](./scripts/install.sh) & safe [`uninstall.sh`](./scripts/uninstall.sh) | `issue-*` / `gov-*` branch (`CODEOWNERS`) |
+| [`nix/`](./nix/default.nix), [`flake.nix`](./flake.nix) | **Declarative Packaging**: Reproducible Nix/Lix flake, plugin derivation, and 26-tool environment | `issue-*` / `gov-*` branch (`CODEOWNERS`) |
 | [`.agents/`](./.agents/hooks.json) | Declarative `project.json`, fail-closed hooks, security test suite, and 5 role skills | `gov-*` branch only (`CODEOWNERS`) |
 | [`.github/`](./.github/CODEOWNERS) | Catch-all `CODEOWNERS`, Dependabot, PR/Issue templates, and hardened CI workflows | `gov-*` branch only (`CODEOWNERS`) |
 
