@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Enforce consistent LF line endings across macOS, Linux, WSL, and NixOS
+* text=auto eol=lf
+
+*.zsh           text eol=lf
+*.sh            text eol=lf
+*.lean          text eol=lf
+*.fst           text eol=lf
+*.fsti          text eol=lf
+*.nix           text eol=lf
+*.py            text eol=lf
+*.json          text eol=lf
+*.md            text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.toml          text eol=lf
+Makefile        text eol=lf
+lean-toolchain  text eol=lf
+CODEOWNERS      text eol=lf
+LICENSE         text eol=lf
+.gitignore      text eol=lf
+.gitattributes  text eol=lf

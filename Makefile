@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: MIT
 SHELL := /bin/bash
 
-.PHONY: help build test lint spec-rfc proof-strict check-drift gen-vectors lift-code test-security check-all
+.PHONY: help build test lint spec-rfc proof-strict check-drift check-drift-rfc gen-vectors lift-code test-security check-all
 
 override PROJECT_CONFIG := .agents/project.json
 
@@ -65,14 +66,15 @@ endif
 help:
 	@printf '%s\n' \
 		"Aliases Forge — Standardized Targets:" \
-		"  make build          - Syntax-check zsh/bash implementation and test scripts (static dispatch)" \
-		"  make test           - Run conformance vector schema check and zsh test suite" \
-		"  make lint           - Verify zero symlinks in src/ and syntax-check zsh/bash files" \
-		"  make spec-rfc       - Phase 1 Gate: Check specs/ (sorry placeholders allowed, non-blocking)" \
-		"  make proof-strict   - Phase 2 Merge Gate: Verify proofs/ with zero sorry/admit/axiom" \
-		"  make check-drift    - Run 3-Tier Code-to-Spec Drift Detection (Traceability + Vectors + Lifter)" \
-		"  make test-security  - Run adversarial security gate test suite (.agents/scripts/test-security-gates.sh)" \
-		"  make check-all      - Run full Phase 2 verification & security suite"
+		"  make build           - Syntax-check zsh/bash implementation and test scripts (static dispatch)" \
+		"  make test            - Run conformance vector schema check and zsh test suite" \
+		"  make lint            - Verify zero symlinks in src/ and syntax-check zsh/bash files" \
+		"  make spec-rfc        - Phase 1 Gate: Check specs/ (sorry placeholders allowed, non-blocking)" \
+		"  make proof-strict    - Phase 2 Merge Gate: Verify proofs/ with zero sorry/admit/axiom" \
+		"  make check-drift-rfc - Phase 1 Drift Gate: Verify spec hashes (UNSET impl allowed) + vectors" \
+		"  make check-drift     - Phase 2 3-Tier Drift Detection (Strict Traceability + Vectors + Lifter)" \
+		"  make test-security   - Run adversarial security gate test suite (.agents/scripts/test-security-gates.sh)" \
+		"  make check-all       - Run full Phase 2 verification & security suite"
 
 # Static hardcoded build/test/lint dispatch by LANGUAGE (zero dynamic shell eval).
 ifeq ($(LANGUAGE),unset)
@@ -144,10 +146,18 @@ lint:
 else ifeq ($(LANGUAGE),zsh)
 build:
 	@set -euo pipefail; \
+	if [ -n "$${ZSH_BIN:-}" ] && [ -f "$${ZSH_BIN}" ] && [ -x "$${ZSH_BIN}" ]; then \
+		zsh_bin="$${ZSH_BIN}"; \
+	elif command -v zsh >/dev/null 2>&1; then \
+		zsh_bin="$$(command -v zsh)"; \
+	else \
+		printf '%s\n' "[build] ERROR: zsh executable not found on PATH (or ZSH_BIN)" >&2; \
+		exit 1; \
+	fi; \
 	for d in src tests; do \
 		if [ -d "$$d" ]; then \
 			while IFS= read -r -d '' zf; do \
-				zsh -n "$$zf"; \
+				"$$zsh_bin" -n "$$zf"; \
 			done < <(find "$$d" -type f -name '*.zsh' -print0); \
 		fi; \
 	done; \
@@ -161,18 +171,34 @@ build:
 test:
 	@$(MAKE) -f Makefile --no-print-directory gen-vectors
 	@set -euo pipefail; \
+	if [ -n "$${ZSH_BIN:-}" ] && [ -f "$${ZSH_BIN}" ] && [ -x "$${ZSH_BIN}" ]; then \
+		zsh_bin="$${ZSH_BIN}"; \
+	elif command -v zsh >/dev/null 2>&1; then \
+		zsh_bin="$$(command -v zsh)"; \
+	else \
+		printf '%s\n' "[test] ERROR: zsh executable not found on PATH (or ZSH_BIN)" >&2; \
+		exit 1; \
+	fi; \
 	if [ -L tests/test_unix_aliases.zsh ]; then \
 		printf '%s\n' "[test] ERROR: Symlinked test runner tests/test_unix_aliases.zsh is forbidden" >&2; \
 		exit 1; \
 	fi; \
 	if [ -f tests/test_unix_aliases.zsh ]; then \
-		/bin/zsh tests/test_unix_aliases.zsh; \
+		"$$zsh_bin" tests/test_unix_aliases.zsh; \
 	else \
 		printf '%s\n' "[test] Conformance vector schema verified (tests/test_unix_aliases.zsh not yet present)."; \
 	fi
 
 lint:
 	@set -euo pipefail; \
+	if [ -n "$${ZSH_BIN:-}" ] && [ -f "$${ZSH_BIN}" ] && [ -x "$${ZSH_BIN}" ]; then \
+		zsh_bin="$${ZSH_BIN}"; \
+	elif command -v zsh >/dev/null 2>&1; then \
+		zsh_bin="$$(command -v zsh)"; \
+	else \
+		printf '%s\n' "[lint] ERROR: zsh executable not found on PATH (or ZSH_BIN)" >&2; \
+		exit 1; \
+	fi; \
 	if [ -L src ]; then \
 		printf '%s\n' "[lint] ERROR: 'src' must not be a symbolic link" >&2; \
 		exit 1; \
@@ -187,7 +213,7 @@ lint:
 	for d in src tests; do \
 		if [ -d "$$d" ]; then \
 			while IFS= read -r -d '' zf; do \
-				zsh -n "$$zf"; \
+				"$$zsh_bin" -n "$$zf"; \
 			done < <(find "$$d" -type f -name '*.zsh' -print0); \
 		fi; \
 	done; \
@@ -242,6 +268,10 @@ gen-vectors:
 			exit 1; \
 		}; \
 	done
+
+check-drift-rfc:
+	@./.agents/scripts/check-traceability.sh --rfc
+	@$(MAKE) -f Makefile --no-print-directory gen-vectors
 
 check-drift:
 	@./.agents/scripts/check-traceability.sh --strict

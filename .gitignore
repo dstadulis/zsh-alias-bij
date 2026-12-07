@@ -10,14 +10,16 @@ dist/
 *.dylib
 *.exe
 *.zwc
+.zcompdump*
 
 # Lean 4 / Lake build artifacts
 .lake/
 lake-packages/
 
-# OS & editor files
+# OS, temporary & editor files
 .DS_Store
 *.swp
 *~
+*.tmp*
 .vscode/
 .idea/
