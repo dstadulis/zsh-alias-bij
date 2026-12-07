@@ -14,19 +14,19 @@ All AI agents operating in this repository MUST follow these mandatory FOSS + Fo
      - **Governance & Harness Maintenance**: `gov-<issue>-<slug>` (the **only** branch tier permitted to modify `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`, `GNUmakefile`, `lakefile.*`, `lake-manifest.json`, or `lean-toolchain`)
    - **Local Fast-Forward Promotion onto `main`**: Direct edits, direct commits, resets, and merge commits on `main` are hard-blocked. Advancing local `main` is permitted **only** via `git checkout main && git merge --ff-only <scoped-branch>` for a valid `gov-*`, `spec-*`, `issue-*`, or `proof-*` branch after phase verification gates (`make spec-rfc` + `make check-drift-rfc`, or `make check-all`) and `@verifier` sign-off.
 2. **Declarative Zsh & Pinned Lean 4 Build Configuration (`.agents/project.json` & `lean-toolchain`)**:
-   - `.agents/project.json` sets `"project_name": "zsh-alphabij"`, `"language": "zsh"`, `"formal_system": "lean4"`, and `"lifter": "none"`.
+   - `.agents/project.json` sets `"project_name": "zsh-alias-bij"`, `"language": "zsh"`, `"formal_system": "lean4"`, and `"lifter": "none"`.
    - `lean-toolchain` pins `leanprover/lean4:v4.36.0` so local developers and Linux CI runners invoke the identical Lean 4 kernel via `lean` on `$PATH` (or `~/.elan/bin/lean`), failing closed if Lean is missing.
    - `Makefile` validates `.agents/project.json` via `jq` (rejecting `.commands` keys and shadow makefiles), resolves `zsh` safely via `ZSH_BIN` / `$PATH` (never executing `$(ZSH)` raw), and dispatches static `ifeq ($(LANGUAGE),zsh)` targets (`make build`, `make lint`, `make test`, `make check-drift-rfc`, `make check-drift`, `make spec-rfc`, `make proof-strict`, `make test-security`, `make check-all`).
 3. **Atomic, Bisectable Multi-Commit Series**:
    - Slice your work into small, self-contained logical commits without nonlinear merge commits. Each commit must pass `make lint`, `make build`, `make test`, and `make test-security` independently.
    - Commit subject lines MUST match `^[a-z0-9_/-]+: [a-z0-9].*$` using an allowed subsystem from `.agents/project.json` (`docs`, `specs`, `proofs`, `src`, `tests`, `build`, `ci`, `agents`, `nix`, `scripts`), be **<= 72 characters**, and have **no trailing period or trailing whitespace** (enforced across `-m`, `--message`, and `-F`/`--file`), e.g.:
-     - `docs: add rfc-0001 zsh-alphabij 26-letter bijection spec`
+     - `docs: add rfc-0001 zsh-alias-bij 26-letter bijection spec`
      - `specs: formalize a-z uppercase alias bijection in lean 4`
      - `proofs: prove injectivity and surjectivity of alias table`
-     - `src: implement zsh-alphabij oh-my-zsh plugin`
+     - `src: implement zsh-alias-bij oh-my-zsh plugin`
      - `tests: add conformance vector test runner for 26 aliases`
      - `scripts: add idempotent oh-my-zsh plugin installer`
-     - `nix: package zsh-alphabij plugin flake and derivation`
+     - `nix: package zsh-alias-bij plugin flake and derivation`
    - Separate the subject from the body with a blank second line and include a non-empty wrapped commit body (<= 72 chars/line) explaining **why** the change was made.
 4. **Prohibited Destructive & Bypass Git Commands**:
    - `.agents/scripts/guard-git-workflow.sh` hard-blocks `gh pr merge`, `gh alias`, merge/auto-merge API mutations, non-`--ff-only` `git merge`, `git clean`, `git reset --hard`, `git checkout --` / file checkouts, `git restore` worktree wipes (only `git restore --staged <file>` is allowed), destructive `git stash`, `git push --force` / `-f` / `--force-with-lease` / `+refspec`, `git push` targeting `main` or `master`, `git branch -f main`, mutating `git config` / `git remote`, `git update-ref`, `git commit-tree`, `git symbolic-ref`, `GIT_*` overrides, `--no-verify` (`-n` on commit), and `--amend` on commits reachable from protected refs.

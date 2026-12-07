@@ -1,4 +1,4 @@
-# Architecture Blueprint: Formally Verified Zsh Plugin Forge (`zsh-alphabij`)
+# Architecture Blueprint: Formally Verified Zsh Plugin Forge (`zsh-alias-bij`)
 
 - **Document ID**: `ARCH-0001`
 - **Status**: Active
@@ -10,7 +10,7 @@
 
 ## 1. Design Goals
 
-This repository adapts the **FOSS Agentic Forge** architecture to deliver a formally verified Oh My Zsh plugin (`src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`) for the 26-letter uppercase `A`–`Z` Unix utility bijection:
+This repository adapts the **FOSS Agentic Forge** architecture to deliver a formally verified Oh My Zsh plugin (`src/plugins/zsh-alias-bij/zsh-alias-bij.plugin.zsh`) for the 26-letter uppercase `A`–`Z` Unix utility bijection (`7 ⊔ 19 = 26` command starters + global pipes powering pipe-free Zsh pipeline composition such as `O V C` and `D H S U W`):
 
 1. **Linear, Atomic, Bisectable Commits**: Every commit matches `<subsystem>: <lowercase imperative summary>` (`<= 72` chars, no trailing period, blank second line + wrapped explanatory body) using one of the 10 declarative subsystems (`docs`, `specs`, `proofs`, `src`, `tests`, `build`, `ci`, `agents`, `nix`, `scripts`), with zero merge commits.
 2. **Four-Tier Mechanical Branch Isolation (`.agents/scripts/guard-trusted-specs.sh`)**:
