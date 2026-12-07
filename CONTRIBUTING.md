@@ -1,6 +1,6 @@
 # Contributing Guide (Human TPM & Agent Swarm Protocol)
 
-This repository builds a formally verified Oh My Zsh plugin (`src/plugins/unix-aliases/unix-aliases.plugin.zsh`) implementing a 26-letter uppercase `A`–`Z` Unix utility alias bijection, following a strict git-forge engineering workflow with linear atomic commits and **Google DeepMind's AlphaProof Code (`code-verification`)** trust separation for formal specification, proof verification, and governance isolation.
+This repository builds a formally verified Oh My Zsh plugin (`src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh`) implementing a 26-letter uppercase `A`–`Z` Unix utility alias bijection, following a strict git-forge engineering workflow with linear atomic commits and **Google DeepMind's AlphaProof Code (`code-verification`)** trust separation for formal specification, proof verification, and governance isolation.
 
 All contributors—both human engineers and Antigravity AI agents—are subject to the same mechanical local hooks (`.agents/hooks.json`) and GitHub Actions CI gates.
 
@@ -22,16 +22,16 @@ Every branch must consist of a clean, linear series of **atomic, bisectable comm
    - Examples:
      - `specs: define 26-letter uppercase unix alias bijection`
      - `proofs: discharge alias injectivity and surjectivity without sorry`
-     - `src: implement unix-aliases oh-my-zsh plugin`
+     - `src: implement zsh-alphabij oh-my-zsh plugin`
      - `scripts: add idempotent oh-my-zsh plugin installer`
-     - `nix: add reproducible flake and derivation for unix-aliases`
+     - `nix: add reproducible flake and derivation for zsh-alphabij`
 2. **Mandatory Commit Body**:
    - Separated from the subject line by an empty blank line, wrapped at 72 characters.
    - Must be non-empty and explain **why** the change is made and **what** invariants or tradeoffs apply.
 3. **Declarative Zsh & Pinned Lean 4 Toolchain (`"language": "zsh"`, `lean-toolchain`)**:
    - `.agents/project.json` configures `"language": "zsh"`, `"formal_system": "lean4"`, and `"lifter": "none"`.
    - `lean-toolchain` pins `leanprover/lean4:v4.36.0`; `check-proof-axioms.sh` resolves `lean` from `$PATH` (or `~/.elan/bin/lean`) and fails closed if Lean is missing.
-   - Each individual commit must pass `make lint` (zero symlinks in `src/`, `zsh -n` across `src/` & `tests/`, `bash -n` across `scripts/*.sh`), `make build`, and `make test` (`gen-vectors` + `zsh tests/test_unix_aliases.zsh` when present).
+   - Each individual commit must pass `make lint` (zero symlinks in `src/`, `zsh -n` across `src/` & `tests/`, `bash -n` across `scripts/*.sh`), `make build`, and `make test` (`gen-vectors` + `zsh tests/test_zsh_alphabij.zsh` when present).
    - Never leave `WIP`, `fixup`, untracked files, or uncommitted edits at the end of a work turn.
 
 ---

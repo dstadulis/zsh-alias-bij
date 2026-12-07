@@ -8,7 +8,7 @@
 
 ## Security & Trust Architecture
 
-`aliases` enforces a fail-closed Trusted Computing Base (TCB) modeled on **AlphaProof Code** separation:
+`zsh-alphabij` enforces a fail-closed Trusted Computing Base (TCB) modeled on **AlphaProof Code** separation:
 
 1. **Specification TCB (`specs/`, `docs/specs/`)**: Formal Lean 4 invariants isolated to `spec-*` branches and locked by SHA-256 digests in `specs/traceability.json`.
 2. **Governance & Build TCB (`.agents/`, `.github/`, `AGENTS.md`, `Makefile`, `lean-toolchain`)**: Fail-closed `PreToolUse`, `PostToolUse`, and `Stop` hooks, static `jq`-validated `Makefile` dispatch (zero dynamic shell evaluation), and 267 adversarial security regression checks (`make test-security`).
