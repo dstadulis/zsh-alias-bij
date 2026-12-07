@@ -65,12 +65,12 @@ endif
 
 help:
 	@printf '%s\n' \
-		"zsh-alphabij Forge — Standardized Targets:" \
+		"zsh-alias-bij Forge — Standardized Targets:" \
 		"  make build           - Syntax-check zsh/bash implementation and test scripts (static dispatch)" \
 		"  make test            - Run conformance vector schema check and zsh test suite" \
 		"  make lint            - Verify zero symlinks in src/ and syntax-check zsh/bash files" \
-		"  make install         - Idempotently link zsh-alphabij into Oh My Zsh and update .zshrc" \
-		"  make uninstall       - Safely unlink verified zsh-alphabij symlink and clean .zshrc" \
+		"  make install         - Idempotently link zsh-alias-bij into Oh My Zsh and update .zshrc" \
+		"  make uninstall       - Safely unlink verified zsh-alias-bij symlink and clean .zshrc" \
 		"  make verify-install  - Read-only live verification of OMZ symlink, .zshrc, 0-byte load, 7+19 aliases, and pipelines" \
 		"  make verify-bisect   - Read-only per-commit git archive bisect replay running make lint + test across history" \
 		"  make spec-rfc        - Phase 1 Gate: Check specs/ (sorry placeholders allowed, non-blocking)" \
@@ -183,14 +183,18 @@ test:
 		printf '%s\n' "[test] ERROR: zsh executable not found on PATH (or ZSH_BIN)" >&2; \
 		exit 1; \
 	fi; \
-	if [ -L tests/test_zsh_alphabij.zsh ]; then \
+	if [ -L tests/test_zsh_alias_bij.zsh ]; then \
+		printf '%s\n' "[test] ERROR: Symlinked test runner tests/test_zsh_alias_bij.zsh is forbidden" >&2; \
+		exit 1; \
+	elif [ -f tests/test_zsh_alias_bij.zsh ]; then \
+		"$$zsh_bin" tests/test_zsh_alias_bij.zsh; \
+	elif [ -L tests/test_zsh_alphabij.zsh ]; then \
 		printf '%s\n' "[test] ERROR: Symlinked test runner tests/test_zsh_alphabij.zsh is forbidden" >&2; \
 		exit 1; \
-	fi; \
-	if [ -f tests/test_zsh_alphabij.zsh ]; then \
+	elif [ -f tests/test_zsh_alphabij.zsh ]; then \
 		"$$zsh_bin" tests/test_zsh_alphabij.zsh; \
 	else \
-		printf '%s\n' "[test] Conformance vector schema verified (tests/test_zsh_alphabij.zsh not yet present)."; \
+		printf '%s\n' "[test] Conformance vector schema verified (tests/test_zsh_alias_bij.zsh not yet present)."; \
 	fi
 
 lint:
@@ -323,9 +327,9 @@ verify-install:
 	custom_dir="$${ZSH_CUSTOM:-$${omz_dir}/custom}"; \
 	zshrc_file="$${ZDOTDIR:-$${HOME}}/.zshrc"; \
 	omz_clip="$${omz_dir}/lib/clipboard.zsh"; \
-	target_link="$${custom_dir}/plugins/zsh-alphabij"; \
-	expected_src="$(CURDIR)/src/plugins/zsh-alphabij"; \
-	installed_entry="$${target_link}/zsh-alphabij.plugin.zsh"; \
+	target_link="$${custom_dir}/plugins/zsh-alias-bij"; \
+	expected_src="$(CURDIR)/src/plugins/zsh-alias-bij"; \
+	installed_entry="$${target_link}/zsh-alias-bij.plugin.zsh"; \
 	if [ ! -L "$$target_link" ]; then \
 		printf '[verify-install] ERROR: %s is missing or not a symbolic link\n' "$$target_link" >&2; \
 		exit 1; \
@@ -344,13 +348,13 @@ verify-install:
 		exit 1; \
 	fi; \
 	rc_check=0; \
-	python3 -c 'import re, sys; c = chr(35); clean = "\n".join(l.split(c, 1)[0] for l in open(sys.argv[1], encoding="utf-8").read().splitlines()); blocks = re.findall(r"^[ \t]*plugins\+?=\(([^)]*)\)", clean, flags=re.MULTILINE); hits = [t for b in blocks for t in re.findall(r"[^\s()]+", b)].count("zsh-alphabij"); sys.exit(0 if hits == 1 else (2 if hits > 1 else 1))' "$$zshrc_file" || rc_check=$$?; \
+	python3 -c 'import re, sys; c = chr(35); clean = "\n".join(l.split(c, 1)[0] for l in open(sys.argv[1], encoding="utf-8").read().splitlines()); blocks = re.findall(r"^[ \t]*plugins\+?=\(([^)]*)\)", clean, flags=re.MULTILINE); hits = [t for b in blocks for t in re.findall(r"[^\s()]+", b)].count("zsh-alias-bij"); sys.exit(0 if hits == 1 else (2 if hits > 1 else 1))' "$$zshrc_file" || rc_check=$$?; \
 	if [ "$$rc_check" -ne 0 ]; then \
-		printf '[verify-install] ERROR: Expected zsh-alphabij once in active plugins=(...) of %s (status=%d)\n' "$$zshrc_file" "$$rc_check" >&2; \
+		printf '[verify-install] ERROR: Expected zsh-alias-bij once in active plugins=(...) of %s (status=%d)\n' "$$zshrc_file" "$$rc_check" >&2; \
 		exit 1; \
 	fi; \
-	printf '  [PASS] Verified zsh-alphabij registered once in active plugins=(...) of %s\n' "$$zshrc_file"; \
-	vtmp="$$(mktemp -d "$${TMPDIR:-/tmp}/zsh-alphabij-verify-install.XXXXXX")"; \
+	printf '  [PASS] Verified zsh-alias-bij registered once in active plugins=(...) of %s\n' "$$zshrc_file"; \
+	vtmp="$$(mktemp -d "$${TMPDIR:-/tmp}/zsh-alias-bij-verify-install.XXXXXX")"; \
 	trap 'rm -rf -- "$$vtmp"' EXIT; \
 	"$$zsh_bin" -fc 'if [[ -f "$$1" ]]; then source "$$1"; fi; source "$$2"' zsh_p10k "$$omz_clip" "$$installed_entry" >"$$vtmp/load.out" 2>"$$vtmp/load.err"; \
 	if [ -s "$$vtmp/load.out" ] || [ -s "$$vtmp/load.err" ]; then \
@@ -430,7 +434,7 @@ verify-bisect:
 		printf '%s\n' "[verify-bisect] ERROR: Must be run inside a git repository" >&2; \
 		exit 1; \
 	}; \
-	bisect_root="$$(mktemp -d "$${TMPDIR:-/tmp}/zsh-alphabij-bisect.XXXXXX")"; \
+	bisect_root="$$(mktemp -d "$${TMPDIR:-/tmp}/zsh-alias-bij-bisect.XXXXXX")"; \
 	trap 'rm -rf -- "$$bisect_root"' EXIT; \
 	total=0; \
 	passed=0; \
