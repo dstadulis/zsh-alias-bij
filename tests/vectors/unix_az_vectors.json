@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "spec_module": "specs/UnixAliases/Bijection.lean",
+  "vectors": [
+    {
+      "id": "vec-A-awk",
+      "letter": "A",
+      "kind": "globalPipe",
+      "tool": "awk",
+      "canonical_binary": "awk",
+      "portable_binaries": ["awk"],
+      "canonical_expansion": "| awk",
+      "portable_expansion": "| awk"
+    },
+    {
+      "id": "vec-B-bat",
+      "letter": "B",
+      "kind": "command",
+      "tool": "bat",
+      "canonical_binary": "bat",
+      "portable_binaries": ["bat", "batcat", "cat"],
+      "canonical_expansion": "bat",
+      "portable_expansion": "bat"
+    },
+    {
+      "id": "vec-C-clipcopy",
+      "letter": "C",
+      "kind": "globalPipe",
+      "tool": "clipcopy",
+      "canonical_binary": "clipcopy",
+      "portable_binaries": ["clipcopy", "pbcopy", "wl-copy", "xclip", "xsel"],
+      "canonical_expansion": "| clipcopy",
+      "portable_expansion": "| clipcopy"
+    },
+    {
+      "id": "vec-D-fd",
+      "letter": "D",
+      "kind": "command",
+      "tool": "fd",
+      "canonical_binary": "fd",
+      "portable_binaries": ["fd", "fdfind"],
+      "canonical_expansion": "fd",
+      "portable_expansion": "fd"
+    },
+    {
+      "id": "vec-E-sed",
+      "letter": "E",
+      "kind": "globalPipe",
+      "tool": "sed",
+      "canonical_binary": "sed",
+      "portable_binaries": ["sed"],
+      "canonical_expansion": "| sed -E",
+      "portable_expansion": "| sed -E"
+    },
+    {
+      "id": "vec-F-fzf",
+      "letter": "F",
+      "kind": "command",
+      "tool": "fzf",
+      "canonical_binary": "fzf",
+      "portable_binaries": ["fzf"],
+      "canonical_expansion": "fzf",
+      "portable_expansion": "fzf"
+    },
+    {
+      "id": "vec-G-pcre2grep",
+      "letter": "G",
+      "kind": "globalPipe",
+      "tool": "pcre2grep",
+      "canonical_binary": "pcre2grep",
+      "portable_binaries": ["pcre2grep", "grep"],
+      "canonical_expansion": "| pcre2grep --color=auto",
+      "portable_expansion": "| grep --color=auto"
+    },
+    {
+      "id": "vec-H-ghead",
+      "letter": "H",
+      "kind": "globalPipe",
+      "tool": "ghead",
+      "canonical_binary": "ghead",
+      "portable_binaries": ["ghead", "head"],
+      "canonical_expansion": "| ghead",
+      "portable_expansion": "| head"
+    },
+    {
+      "id": "vec-I-ifne",
+      "letter": "I",
+      "kind": "globalPipe",
+      "tool": "ifne",
+      "canonical_binary": "ifne",
+      "portable_binaries": ["ifne"],
+      "canonical_expansion": "| ifne",
+      "portable_expansion": "| ifne"
+    },
+    {
+      "id": "vec-J-jq",
+      "letter": "J",
+      "kind": "globalPipe",
+      "tool": "jq",
+      "canonical_binary": "jq",
+      "portable_binaries": ["jq"],
+      "canonical_expansion": "| jq",
+      "portable_expansion": "| jq"
+    },
+    {
+      "id": "vec-K-gcut",
+      "letter": "K",
+      "kind": "globalPipe",
+      "tool": "gcut",
+      "canonical_binary": "gcut",
+      "portable_binaries": ["gcut", "cut"],
+      "canonical_expansion": "| gcut",
+      "portable_expansion": "| cut"
+    },
+    {
+      "id": "vec-L-less",
+      "letter": "L",
+      "kind": "globalPipe",
+      "tool": "less",
+      "canonical_binary": "less",
+      "portable_binaries": ["less"],
+      "canonical_expansion": "| less -FRX",
+      "portable_expansion": "| less -FRX"
+    },
+    {
+      "id": "vec-M-mlr",
+      "letter": "M",
+      "kind": "globalPipe",
+      "tool": "mlr",
+      "canonical_binary": "mlr",
+      "portable_binaries": ["mlr"],
+      "canonical_expansion": "| mlr",
+      "portable_expansion": "| mlr"
+    },
+    {
+      "id": "vec-N-gnl",
+      "letter": "N",
+      "kind": "globalPipe",
+      "tool": "gnl",
+      "canonical_binary": "gnl",
+      "portable_binaries": ["gnl", "nl"],
+      "canonical_expansion": "| gnl -ba",
+      "portable_expansion": "| nl -ba"
+    },
+    {
+      "id": "vec-O-clippaste",
+      "letter": "O",
+      "kind": "command",
+      "tool": "clippaste",
+      "canonical_binary": "clippaste",
+      "portable_binaries": ["clippaste", "pbpaste", "wl-paste", "xclip", "xsel"],
+      "canonical_expansion": "clippaste",
+      "portable_expansion": "clippaste"
+    },
+    {
+      "id": "vec-P-parallel",
+      "letter": "P",
+      "kind": "globalPipe",
+      "tool": "parallel",
+      "canonical_binary": "parallel",
+      "portable_binaries": ["parallel"],
+      "canonical_expansion": "| parallel",
+      "portable_expansion": "| parallel"
+    },
+    {
+      "id": "vec-Q-chronic",
+      "letter": "Q",
+      "kind": "command",
+      "tool": "chronic",
+      "canonical_binary": "chronic",
+      "portable_binaries": ["chronic"],
+      "canonical_expansion": "chronic",
+      "portable_expansion": "chronic"
+    },
+    {
+      "id": "vec-R-rg",
+      "letter": "R",
+      "kind": "command",
+      "tool": "rg",
+      "canonical_binary": "rg",
+      "portable_binaries": ["rg"],
+      "canonical_expansion": "rg",
+      "portable_expansion": "rg"
+    },
+    {
+      "id": "vec-S-gsort",
+      "letter": "S",
+      "kind": "globalPipe",
+      "tool": "gsort",
+      "canonical_binary": "gsort",
+      "portable_binaries": ["gsort", "sort"],
+      "canonical_expansion": "| gsort",
+      "portable_expansion": "| sort"
+    },
+    {
+      "id": "vec-T-gtail",
+      "letter": "T",
+      "kind": "globalPipe",
+      "tool": "gtail",
+      "canonical_binary": "gtail",
+      "portable_binaries": ["gtail", "tail"],
+      "canonical_expansion": "| gtail",
+      "portable_expansion": "| tail"
+    },
+    {
+      "id": "vec-U-guniq",
+      "letter": "U",
+      "kind": "globalPipe",
+      "tool": "guniq",
+      "canonical_binary": "guniq",
+      "portable_binaries": ["guniq", "uniq"],
+      "canonical_expansion": "| guniq",
+      "portable_expansion": "| uniq"
+    },
+    {
+      "id": "vec-V-vipe",
+      "letter": "V",
+      "kind": "globalPipe",
+      "tool": "vipe",
+      "canonical_binary": "vipe",
+      "portable_binaries": ["vipe"],
+      "canonical_expansion": "| vipe",
+      "portable_expansion": "| vipe"
+    },
+    {
+      "id": "vec-W-gwc",
+      "letter": "W",
+      "kind": "globalPipe",
+      "tool": "gwc",
+      "canonical_binary": "gwc",
+      "portable_binaries": ["gwc", "wc"],
+      "canonical_expansion": "| gwc -l",
+      "portable_expansion": "| wc -l"
+    },
+    {
+      "id": "vec-X-xargs",
+      "letter": "X",
+      "kind": "globalPipe",
+      "tool": "xargs",
+      "canonical_binary": "xargs",
+      "portable_binaries": ["xargs"],
+      "canonical_expansion": "| xargs",
+      "portable_expansion": "| xargs"
+    },
+    {
+      "id": "vec-Y-yq",
+      "letter": "Y",
+      "kind": "globalPipe",
+      "tool": "yq",
+      "canonical_binary": "yq",
+      "portable_binaries": ["yq"],
+      "canonical_expansion": "| yq",
+      "portable_expansion": "| yq"
+    },
+    {
+      "id": "vec-Z-zoxide",
+      "letter": "Z",
+      "kind": "command",
+      "tool": "zoxide",
+      "canonical_binary": "zoxide",
+      "portable_binaries": ["zoxide"],
+      "canonical_expansion": "zi",
+      "portable_expansion": "zi"
+    }
+  ],
+  "reserved_identifiers": [
+    "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+    "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
+    "bg", "cd", "do", "fc", "fg", "fi", "if",
+    "md", "rd", "ll", "la", "lsa"
+  ],
+  "pipeline_smoke_tests": [
+    {
+      "id": "smoke-01-sort-uniq-count",
+      "description": "Chain global sort (S), uniq (U), line count (W), and awk trim (A)",
+      "letters": ["S", "U", "W", "A"],
+      "requires_tools": ["awk"],
+      "command": "printf 'b\\na\\nb\\nc\\na\\n' S U W A '{print $1}'",
+      "expected_stdout": "3",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-02-awk-sed-head-tail",
+      "description": "Chain awk (A), extended sed (E), head (H), and tail (T)",
+      "letters": ["A", "E", "H", "T"],
+      "requires_tools": ["awk", "sed"],
+      "command": "printf 'one 1\\ntwo 2\\nthree 3\\nfour 4\\n' A '{print $1}' E 's/^/item:/' H -n 3 T -n 1",
+      "expected_stdout": "item:three",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-03-cut-nl-awk",
+      "description": "Chain cut (K), number-all-lines (N), and awk normalization (A)",
+      "letters": ["K", "N", "A"],
+      "requires_tools": ["awk"],
+      "command": "printf 'alpha:10\\nbeta:20\\n' K -d: -f2 N A '{print $1 \":\" $2}'",
+      "expected_stdout": "1:10\n2:20",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-04-grep-sort",
+      "description": "Filter regex matches via G and sort via S",
+      "letters": ["G", "S"],
+      "requires_tools": [],
+      "command": "printf 'foo\\nbar\\nbaz\\n' G '^b' S",
+      "expected_stdout": "bar\nbaz",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-05-xargs",
+      "description": "Batch arguments via global xargs (X)",
+      "letters": ["X"],
+      "requires_tools": ["xargs"],
+      "command": "printf 'alpha\\nbeta\\n' X -n 1 printf '[%s]\\n'",
+      "expected_stdout": "[alpha]\n[beta]",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-06-jq",
+      "description": "Extract JSON fields via global jq (J)",
+      "letters": ["J"],
+      "requires_tools": ["jq"],
+      "command": "printf '{\"k\":\"v\",\"n\":26}\\n' J -r '.k + \":\" + (.n|tostring)'",
+      "expected_stdout": "v:26",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-07-ifne",
+      "description": "Conditionally transform non-empty stdin via global ifne (I)",
+      "letters": ["I"],
+      "requires_tools": ["ifne"],
+      "command": "printf 'hello\\n' I tr a-z A-Z",
+      "expected_stdout": "HELLO",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-08-chronic",
+      "description": "Execute command silently on success via command starter chronic (Q)",
+      "letters": ["Q"],
+      "requires_tools": ["chronic"],
+      "command": "Q true",
+      "expected_stdout": "",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-09-miller-jq",
+      "description": "Convert CSV to JSON with global mlr (M) and format with jq (J)",
+      "letters": ["M", "J"],
+      "requires_tools": ["mlr", "jq"],
+      "command": "printf 'k,v\\na,1\\nb,2\\n' M --icsv --ojson cat J -r '.[] | .k + \"=\" + (.v|tostring)'",
+      "expected_stdout": "a=1\nb=2",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-10-yq",
+      "description": "Query YAML input via global yq (Y)",
+      "letters": ["Y"],
+      "requires_tools": ["yq"],
+      "command": "printf 'tool: yq\\ncount: 26\\n' Y -r '.tool + \":\" + (.count|tostring)'",
+      "expected_stdout": "yq:26",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-11-parallel",
+      "description": "Run ordered parallel jobs via global GNU parallel (P)",
+      "letters": ["P"],
+      "requires_tools": ["parallel"],
+      "command": "printf 'x\\ny\\n' P --will-cite -k echo p:{}",
+      "expected_stdout": "p:x\np:y",
+      "expected_exit_code": 0
+    },
+    {
+      "id": "smoke-12-rg-starter",
+      "description": "Invoke command starter ripgrep (R) in command position after pipe",
+      "letters": ["R"],
+      "requires_tools": ["rg"],
+      "command": "printf 'needle\\nhaystack\\n' | R '^needle$'",
+      "expected_stdout": "needle",
+      "expected_exit_code": 0
+    }
+  ]
+}

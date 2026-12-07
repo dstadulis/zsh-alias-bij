@@ -10,6 +10,16 @@
       "vector_file": "tests/vectors/basic_vectors.json",
       "impl_file": "UNSET",
       "impl_sha256": "UNSET"
+    },
+    {
+      "id": "INV-0002-unix-az-bijection",
+      "rfc_doc": "docs/specs/0001-unix-az-alias-bijection.md",
+      "spec_file": "specs/UnixAliases/Bijection.lean",
+      "spec_sha256": "28bf17ef3f8fe7cf123926862f38d215fd0d2b50270dd24de2b524cbf0505173",
+      "proof_file": "UNSET",
+      "vector_file": "tests/vectors/unix_az_vectors.json",
+      "impl_file": "UNSET",
+      "impl_sha256": "UNSET"
     }
   ]
 }
