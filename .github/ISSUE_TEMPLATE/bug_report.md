@@ -25,4 +25,4 @@ labels: ["bug"]
 
 ## 4. Verification Output
 
-Paste relevant output from `make test`, `make check-drift`, or `zsh -f -c 'source src/plugins/unix-aliases/unix-aliases.plugin.zsh && alias'`.
+Paste relevant output from `make test`, `make check-drift`, or `zsh -f -c 'source src/plugins/zsh-alphabij/zsh-alphabij.plugin.zsh && alias'`.

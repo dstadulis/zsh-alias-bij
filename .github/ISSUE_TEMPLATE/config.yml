@@ -2,5 +2,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security Vulnerability Disclosure
-    url: https://github.com/username/aliases/blob/main/SECURITY.md
+    url: https://github.com/username/zsh-alphabij/blob/main/SECURITY.md
     about: Please report security or TCB bypass vulnerabilities privately per SECURITY.md instead of opening a public issue.
