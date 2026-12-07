@@ -1,4 +1,4 @@
-# `unix-aliases` Oh My Zsh Plugin
+# `zsh-alphabij` Oh My Zsh Plugin
 
 A single consolidated Oh My Zsh plugin implementing a formally verified
 **26-to-26 bijection** between uppercase ASCII letters `A`–`Z` and 26 canonical
@@ -14,7 +14,7 @@ global pipe filters and sinks in `galiases`).
   and Debian/Ubuntu names (`head`, `cut`, `nl`, `sort`, `tail`, `uniq`, `wc`,
   `grep`, `batcat`, `cat`, `fdfind`).
 - **Zsh Plugin Standard compliant**: Supports `zstyle` opt-out and clean
-  teardown via `unix_aliases_plugin_unload`
+  teardown via `zsh_alphabij_plugin_unload`
   ([Zsh Plugin Standard](https://wiki.zshell.dev/community/zsh_plugin_standard)).
 
 ---
@@ -93,15 +93,15 @@ Place the following in `~/.zshrc` **before** sourcing Oh My Zsh to skip alias
 registration cleanly:
 
 ```zsh
-zstyle ':omz:plugins:unix-aliases' aliases no
+zstyle ':omz:plugins:zsh-alphabij' aliases no
 ```
 
 ### Runtime Teardown
 
-Call `unix_aliases_plugin_unload` to remove all aliases defined by this plugin
+Call `zsh_alphabij_plugin_unload` to remove all aliases defined by this plugin
 (without touching pre-existing user aliases or Oh My Zsh's `clipcopy` /
 `clippaste` helpers):
 
 ```zsh
-unix_aliases_plugin_unload
+zsh_alphabij_plugin_unload
 ```

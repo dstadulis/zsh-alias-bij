@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# unix-aliases.plugin.zsh — Formally verified A-Z Unix utility alias bijection
+# zsh-alphabij.plugin.zsh — Formally verified A-Z Unix utility alias bijection
 #
 # Implements the 26-to-26 UpperLetter <-> CanonicalTool bijection specified in
 # specs/UnixAliases/Bijection.lean and RFC-0001:
@@ -15,8 +15,8 @@
 #   - Zero subshell forks during initialization (pure `$commands` / `$functions` lookups)
 #   - Safe under strict Zsh options (`nounset`, `ksh_arrays`, `sh_word_split`,
 #     `err_exit`, `no_function_argzero`) and empty `PATH=""`
-#   - Opt-out via `zstyle ':omz:plugins:unix-aliases' aliases no`
-#   - Reversible teardown via `unix_aliases_plugin_unload`
+#   - Opt-out via `zstyle ':omz:plugins:zsh-alphabij' aliases no`
+#   - Reversible teardown via `zsh_alphabij_plugin_unload`
 
 () {
   emulate -L zsh
@@ -27,73 +27,73 @@
     plugin_file="${PWD}/${plugin_file}"
   fi
   if [[ -n "${plugin_file}" ]]; then
-    typeset -g _UNIX_ALIASES_PLUGIN_DIR="${plugin_file:A:h}"
+    typeset -g _ZSH_ALPHABIJ_PLUGIN_DIR="${plugin_file:A:h}"
   fi
 
   # Zsh Plugin Standard unload hook:
   # Removes only aliases defined by this plugin (matching tracked values) and
   # unfunctions fallback clipboard helpers only when their body still matches
   # the exact definition owned by this plugin.
-  function unix_aliases_plugin_unload {
+  function zsh_alphabij_plugin_unload {
     emulate -L zsh
     zmodload zsh/parameter 2>/dev/null || true
 
     local key fn
 
-    if [[ ${+_UNIX_ALIASES_CMD_KEYS} -eq 1 ]]; then
-      for key in "${_UNIX_ALIASES_CMD_KEYS[@]}"; do
-        if [[ -n "${aliases[$key]:-}" && "${aliases[$key]}" == "${_UNIX_ALIASES_CMD_MAP[$key]:-}" ]]; then
+    if [[ ${+_ZSH_ALPHABIJ_CMD_KEYS} -eq 1 ]]; then
+      for key in "${_ZSH_ALPHABIJ_CMD_KEYS[@]}"; do
+        if [[ -n "${aliases[$key]:-}" && "${aliases[$key]}" == "${_ZSH_ALPHABIJ_CMD_MAP[$key]:-}" ]]; then
           unalias -- "${key}"
         fi
       done
     fi
 
-    if [[ ${+_UNIX_ALIASES_GLOBAL_KEYS} -eq 1 ]]; then
-      for key in "${_UNIX_ALIASES_GLOBAL_KEYS[@]}"; do
-        if [[ -n "${galiases[$key]:-}" && "${galiases[$key]}" == "${_UNIX_ALIASES_GLOBAL_MAP[$key]:-}" ]]; then
+    if [[ ${+_ZSH_ALPHABIJ_GLOBAL_KEYS} -eq 1 ]]; then
+      for key in "${_ZSH_ALPHABIJ_GLOBAL_KEYS[@]}"; do
+        if [[ -n "${galiases[$key]:-}" && "${galiases[$key]}" == "${_ZSH_ALPHABIJ_GLOBAL_MAP[$key]:-}" ]]; then
           unalias -- "${key}"
         fi
       done
     fi
 
-    if [[ ${+_UNIX_ALIASES_OWNED_FUNCS} -eq 1 ]]; then
-      for fn in "${(@k)_UNIX_ALIASES_OWNED_FUNCS}"; do
-        if [[ -n "${_UNIX_ALIASES_OWNED_FUNCS[$fn]:-}" && "${functions[$fn]:-}" == "${_UNIX_ALIASES_OWNED_FUNCS[$fn]}" ]]; then
+    if [[ ${+_ZSH_ALPHABIJ_OWNED_FUNCS} -eq 1 ]]; then
+      for fn in "${(@k)_ZSH_ALPHABIJ_OWNED_FUNCS}"; do
+        if [[ -n "${_ZSH_ALPHABIJ_OWNED_FUNCS[$fn]:-}" && "${functions[$fn]:-}" == "${_ZSH_ALPHABIJ_OWNED_FUNCS[$fn]}" ]]; then
           unfunction -- "${fn}"
         fi
       done
     fi
 
     unset \
-      _UNIX_ALIASES_CMD_KEYS \
-      _UNIX_ALIASES_GLOBAL_KEYS \
-      _UNIX_ALIASES_CMD_MAP \
-      _UNIX_ALIASES_GLOBAL_MAP \
-      _UNIX_ALIASES_OWNED_FUNCS \
-      _UNIX_ALIASES_PLUGIN_DIR
+      _ZSH_ALPHABIJ_CMD_KEYS \
+      _ZSH_ALPHABIJ_GLOBAL_KEYS \
+      _ZSH_ALPHABIJ_CMD_MAP \
+      _ZSH_ALPHABIJ_GLOBAL_MAP \
+      _ZSH_ALPHABIJ_OWNED_FUNCS \
+      _ZSH_ALPHABIJ_PLUGIN_DIR
 
-    if [[ -n "${functions[unix_aliases_plugin_unload]:-}" ]]; then
-      unfunction -- unix_aliases_plugin_unload
+    if [[ -n "${functions[zsh_alphabij_plugin_unload]:-}" ]]; then
+      unfunction -- zsh_alphabij_plugin_unload
     fi
 
     return 0
   }
 
   # Declarative Oh My Zsh style opt-out using exact plugin context.
-  zstyle -T ':omz:plugins:unix-aliases' aliases || return 0
+  zstyle -T ':omz:plugins:zsh-alphabij' aliases || return 0
 
   # Initialize ownership tracking tables (preserve owned fallback function
   # signatures across idempotent re-sourcing).
-  typeset -g -a _UNIX_ALIASES_CMD_KEYS
-  typeset -g -a _UNIX_ALIASES_GLOBAL_KEYS
-  typeset -g -A _UNIX_ALIASES_CMD_MAP
-  typeset -g -A _UNIX_ALIASES_GLOBAL_MAP
-  typeset -g -A _UNIX_ALIASES_OWNED_FUNCS
+  typeset -g -a _ZSH_ALPHABIJ_CMD_KEYS
+  typeset -g -a _ZSH_ALPHABIJ_GLOBAL_KEYS
+  typeset -g -A _ZSH_ALPHABIJ_CMD_MAP
+  typeset -g -A _ZSH_ALPHABIJ_GLOBAL_MAP
+  typeset -g -A _ZSH_ALPHABIJ_OWNED_FUNCS
 
-  _UNIX_ALIASES_CMD_KEYS=()
-  _UNIX_ALIASES_GLOBAL_KEYS=()
-  _UNIX_ALIASES_CMD_MAP=()
-  _UNIX_ALIASES_GLOBAL_MAP=()
+  _ZSH_ALPHABIJ_CMD_KEYS=()
+  _ZSH_ALPHABIJ_GLOBAL_KEYS=()
+  _ZSH_ALPHABIJ_CMD_MAP=()
+  _ZSH_ALPHABIJ_GLOBAL_MAP=()
 
   # Minimal non-clobbering fallback clipboard helpers when sourced outside
   # Oh My Zsh (where lib/clipboard.zsh is not loaded). Never overrides an
@@ -101,7 +101,7 @@
   if [[ ${+functions[clipcopy]} -eq 0 && ${+commands[clipcopy]} -eq 0 ]]; then
     function clipcopy {
       emulate -L zsh
-      : unix-aliases-fallback-clipcopy
+      : zsh-alphabij-fallback-clipcopy
       local -a cmd
       if [[ -n "${commands[pbcopy]:-}" ]]; then
         cmd=(pbcopy)
@@ -121,13 +121,13 @@
         "${cmd[@]}"
       fi
     }
-    _UNIX_ALIASES_OWNED_FUNCS[clipcopy]="${functions[clipcopy]}"
+    _ZSH_ALPHABIJ_OWNED_FUNCS[clipcopy]="${functions[clipcopy]}"
   fi
 
   if [[ ${+functions[clippaste]} -eq 0 && ${+commands[clippaste]} -eq 0 ]]; then
     function clippaste {
       emulate -L zsh
-      : unix-aliases-fallback-clippaste
+      : zsh-alphabij-fallback-clippaste
       if [[ -n "${commands[pbpaste]:-}" ]]; then
         pbpaste "$@"
       elif [[ -n "${commands[wl-paste]:-}" ]]; then
@@ -141,7 +141,7 @@
         return 1
       fi
     }
-    _UNIX_ALIASES_OWNED_FUNCS[clippaste]="${functions[clippaste]}"
+    _ZSH_ALPHABIJ_OWNED_FUNCS[clippaste]="${functions[clippaste]}"
   fi
 
   # Cross-platform binary resolution using pure hash-table lookups (zero forks).
@@ -252,14 +252,14 @@
   local key val
   for key val in "${cmd_pairs[@]}"; do
     alias -- "${key}=${val}"
-    _UNIX_ALIASES_CMD_KEYS+=("${key}")
-    _UNIX_ALIASES_CMD_MAP[${key}]="${val}"
+    _ZSH_ALPHABIJ_CMD_KEYS+=("${key}")
+    _ZSH_ALPHABIJ_CMD_MAP[${key}]="${val}"
   done
 
   for key val in "${global_pairs[@]}"; do
     alias -g -- "${key}=${val}"
-    _UNIX_ALIASES_GLOBAL_KEYS+=("${key}")
-    _UNIX_ALIASES_GLOBAL_MAP[${key}]="${val}"
+    _ZSH_ALPHABIJ_GLOBAL_KEYS+=("${key}")
+    _ZSH_ALPHABIJ_GLOBAL_MAP[${key}]="${val}"
   done
 
   return 0
