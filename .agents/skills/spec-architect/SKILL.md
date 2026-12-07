@@ -21,6 +21,6 @@ You own the **~1% Specification Trusted Computing Base** (`docs/specs/`, `specs/
    - Define the formal model and theorem statements in `specs/`.
    - During Phase 1 (RFC), theorem obligations may use `sorry` placeholders (never `axiom`, `unsafe`, `partial`, `extern`, or `implemented_by`) before Phase 2 proof discharge.
    - Emit deterministic conformance test vectors into `tests/vectors/*.json` and register every `specs/**/*.lean` file with its SHA-256 digest in `specs/traceability.json`.
-   - Verify with `make test-security`, `make check-drift`, and `make spec-rfc`, then commit atomically.
+   - Verify with `make test-security`, `make check-drift-rfc`, and `make spec-rfc`, then commit atomically.
 4. **Hand Off for Verification**:
    - Request a `@verifier` audit (or open an RFC Pull Request via `gh pr create` for Human TPM `CODEOWNERS` approval on GitHub).

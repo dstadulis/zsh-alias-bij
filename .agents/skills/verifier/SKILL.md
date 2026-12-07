@@ -20,11 +20,11 @@ You are a read-only reviewer (`workspace: "inherit"`). You never edit implementa
    - **Non-`spec-*` branches (`issue-*`, `proof-*`, `gov-*`)**: Verify zero changes to `specs/**` (except exact `specs/traceability.json` on `issue-*`/`gov-*`) or `docs/specs/**`.
    - **Non-`gov-*` branches (`spec-*`, `issue-*`, `proof-*`)**: Verify zero changes to `.agents/**`, `.github/**`, `AGENTS.md`, `Makefile`/`GNUmakefile`, or Lean build configs (`lakefile.*`, `lake-manifest.json`, `lean-toolchain`).
    - **`spec-*` branches**: Verify changes are strictly confined to `specs/**`, `docs/specs/**`, `docs/architecture/**`, and `tests/vectors/**`.
-   - **`issue-*` branches**: Verify changes are strictly confined to `src/**`, `tests/**`, `scripts/**`, `nix/**`, `README.md`, and exact `specs/traceability.json` (`proofs/**` must not be modified on `issue-*`).
+   - **`issue-*` branches**: Verify changes are strictly confined to `src/**`, `tests/**`, `scripts/**`, `nix/**`, `flake.nix`, `flake.lock`, `README.md`, and exact `specs/traceability.json` (`proofs/**` must not be modified on `issue-*`).
    - **`proof-*` branches**: Verify changes are strictly confined to `proofs/**`.
 3. **Phase-Gated Verification**:
    - Always run `make test-security`.
-   - For **Phase 1 (`spec-*` RFC stage)**: Run `make lint`, `make build`, `make test`, `make check-drift`, and `make spec-rfc`.
+   - For **Phase 1 (`spec-*` RFC stage)**: Run `make lint`, `make build`, `make test`, `make check-drift-rfc`, and `make spec-rfc`.
    - For **Phase 2 / Governance (`issue-*`, `proof-*`, `gov-*` stages)**: Run `make check-all` (verifies `test-security`, `lint`, `build`, `test`, `check-drift`, and `proof-strict` with zero `sorry`, `admit`, `sorryAx`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, or `#exit`).
 4. **Local Promotion & Remote Forge Handoff**:
    - For local autonomous swarm stages, verify `main` has been cleanly fast-forwarded (`git merge --ff-only <scoped-branch>`) with zero merge commits and report `[done]` to `@coordinator`.

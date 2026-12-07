@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Tier 1 Code-to-Spec Drift & Traceability Validator — Stateless (zero `cd`)
 # Security invariants enforced:
 # - Hard-fails if `specs/traceability.json` is missing, malformed, or has 0 mappings

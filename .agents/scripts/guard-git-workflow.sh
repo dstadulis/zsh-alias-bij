@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # PreToolUse Hook (run_command|run_workflow) — Stateless (zero `cd`), Fail-Closed:
 # Enforces git & forge workflow security invariants:
 # - Blocks `gh pr merge`, `gh alias`, `mergePullRequest`, `enablePullRequestAutoMerge`,

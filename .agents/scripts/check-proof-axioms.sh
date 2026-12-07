@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Phase Gate Validator for Formal Specs & Proofs — Stateless (zero `cd`)
 # - Mode "rfc": Non-blocking on `sorry`/`admit` placeholders (reports obligations),
 #   but STILL hard-blocks `axiom`, `sorryAx`, `unsafe`, `partial`, `implemented_by`,
@@ -28,6 +29,7 @@ if [ "$MODE" != "strict" ] && [ "$MODE" != "rfc" ]; then
 fi
 
 python3 - "${BASH_SOURCE[0]}" "$MODE" <<'PY'
+import json
 import os
 import re
 import shutil
@@ -652,9 +654,31 @@ def topo_sort_lean(files: list[str], base_dir: str) -> list[str]:
     return ordered
 
 
-# Run Lean 4 / Lake kernel verification when installed (including /opt/homebrew/bin fallback)
-lake_bin = shutil.which("lake") or ("/opt/homebrew/bin/lake" if os.access("/opt/homebrew/bin/lake", os.X_OK) else None)
-lean_bin = shutil.which("lean") or ("/opt/homebrew/bin/lean" if os.access("/opt/homebrew/bin/lean", os.X_OK) else None)
+# Read formal_system from declarative .agents/project.json (default "lean4")
+formal_system = "lean4"
+proj_cfg = os.path.join(project_root, ".agents", "project.json")
+if os.path.isfile(proj_cfg) and not os.path.islink(proj_cfg):
+    try:
+        with open(proj_cfg, "r", encoding="utf-8") as pf:
+            pdata = json.load(pf)
+        if isinstance(pdata, dict) and isinstance(pdata.get("formal_system"), str):
+            formal_system = pdata["formal_system"]
+    except Exception as exc:
+        fail(f"Malformed .agents/project.json: {exc}")
+
+
+def resolve_elan_or_path_bin(name: str) -> str | None:
+    found_p = shutil.which(name)
+    if found_p:
+        return found_p
+    elan_cand = os.path.join(os.path.expanduser("~"), ".elan", "bin", name)
+    if os.path.isfile(elan_cand) and os.access(elan_cand, os.X_OK):
+        return elan_cand
+    return None
+
+
+lake_bin = resolve_elan_or_path_bin("lake")
+lean_bin = resolve_elan_or_path_bin("lean")
 has_lakefile = os.path.isfile(os.path.join(project_root, "lakefile.lean")) or os.path.isfile(
     os.path.join(project_root, "lakefile.toml")
 )
@@ -745,6 +769,8 @@ elif lean_bin and (lean_spec_files or lean_proof_files):
             if mode == "strict" and "declaration uses 'sorry'" in comb:
                 sys.stderr.write(comb)
                 fail(f"Lean kernel detected 'sorry' axiom in '{os.path.relpath(pfile, project_root)}'.")
+elif formal_system == "lean4" and (lean_spec_files or lean_proof_files):
+    fail("Lean 4 toolchain ('lean'/'lake') not found; refusing to silently skip kernel verification.")
 
 if mode == "rfc":
     print("[check-proof-axioms] RFC Phase Gate (non-blocking on sorry/admit placeholders):")

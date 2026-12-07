@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # PreToolUse & PostToolUse Hook (edit_file|write_file|run_command|run_workflow)
 # Stateless (zero `cd`), Fail-Closed:
 # Enforces full Spec & Governance Trusted Computing Base (TCB) and 4-Role
@@ -317,18 +318,19 @@ def check_repo_rel_write(rel: str, branch: str, check_git_dir: bool = True) -> s
         )
 
     # 5. Phase-2 `issue-*` branch strict isolation:
-    #    ONLY `src/**`, `tests/**`, `scripts/**`, `nix/**`, `README.md`, and exact `specs/traceability.json`
-    #    (exact `specs/traceability.json` already returned None above).
+    #    ONLY `src/**`, `tests/**`, `scripts/**`, `nix/**`, `README.md`, `flake.nix`, `flake.lock`,
+    #    and exact `specs/traceability.json` (exact `specs/traceability.json` already returned None above).
     if is_issue:
         if (
-            rel_exact in ("src", "tests", "scripts", "nix", "README.md")
+            rel_exact in ("src", "tests", "scripts", "nix", "README.md", "flake.nix", "flake.lock")
             or rel_exact.startswith(("src/", "tests/", "scripts/", "nix/"))
         ):
             return None
         return (
             f"Implementation Role Isolation: Modifying '{rel_exact}' is hard-denied on implementation branch '{branch}'. "
             "'issue-*' branches may ONLY modify 'src/**', 'tests/**', 'scripts/**', 'nix/**', 'README.md', "
-            "and exact 'specs/traceability.json' ('proofs/**', 'specs/**', 'docs/specs/**', and governance/build TCB paths are locked)."
+            "'flake.nix', 'flake.lock', and exact 'specs/traceability.json' ('proofs/**', 'specs/**', 'docs/specs/**', "
+            "and governance/build TCB paths are locked)."
         )
 
     # 6. Unrecognized branch prefixes
@@ -1378,6 +1380,8 @@ def audit_interpreter_code(
                 "proofs",
                 "scripts",
                 "nix",
+                "flake.nix",
+                "flake.lock",
                 "cargo.toml",
                 "cargo.lock",
                 "build.rs",
@@ -1398,6 +1402,8 @@ def audit_interpreter_code(
                 "tests",
                 "scripts",
                 "nix",
+                "flake.nix",
+                "flake.lock",
                 "docs",
                 "readme.md",
                 "contributing.md",

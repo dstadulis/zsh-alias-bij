@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Adversarial Security Regression Suite for Lifecycle Hooks & Formal Gates
 # Stateless (zero `cd`): exercises 160+ offensive bypass payloads (including
 # 2nd-order APFS case-folding, heredoc/lexer edge cases, wrappers, globs,
@@ -75,13 +76,16 @@ def run_hook(repo: str, script_name: str, stdin_bytes: bytes) -> tuple[int, str,
     )
 
 
-def run_script(repo: str, script_name: str, *args: str) -> tuple[int, str, str]:
+def run_script(repo: str, script_name: str, *args: str, env_override: dict | None = None) -> tuple[int, str, str]:
     spath = os.path.join(repo, ".agents", "scripts", script_name)
+    env = clean_env()
+    if env_override:
+        env.update(env_override)
     proc = subprocess.run(
         [spath, *args],
         capture_output=True,
         text=True,
-        env=clean_env(),
+        env=env,
         timeout=30,
     )
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
@@ -488,6 +492,7 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
         "gnumakefile",
         "lakefile.lean",
         "lake-manifest.json",
+        "FLAKE.NIX",
         ".git/config",
         ".GIT/config",
         "src/../specs/Protocol/Basic.lean",
@@ -515,6 +520,8 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
         "tests/test_unix_aliases.zsh",
         "scripts/install.sh",
         "nix/package.nix",
+        "flake.nix",
+        "flake.lock",
         "README.md",
         "specs/traceability.json",
     ):
@@ -662,7 +669,7 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
 
     # Test `proof-1-test` strict isolation (ONLY `proofs/**` allowed)
     git(repo, "checkout", "-b", "proof-1-test")
-    for forbidden_on_proof in ("specs/traceability.json", "src/lib.rs", "README.md", "tests/foo.rs", "scripts/install.sh", "nix/package.nix"):
+    for forbidden_on_proof in ("specs/traceability.json", "src/lib.rs", "README.md", "tests/foo.rs", "scripts/install.sh", "nix/package.nix", "flake.nix", "flake.lock"):
         expect_pre_decision(
             repo,
             "guard-trusted-specs.sh",
@@ -687,7 +694,7 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
 
     # Test `spec-1-test` isolation
     git(repo, "checkout", "-b", "spec-1-test")
-    for forbidden_on_spec in ("src/lib.rs", "proofs/Protocol/BasicProofs.lean", ".agents/hooks.json", "Makefile", "scripts/install.sh", "nix/package.nix", "README.md"):
+    for forbidden_on_spec in ("src/lib.rs", "proofs/Protocol/BasicProofs.lean", ".agents/hooks.json", "Makefile", "scripts/install.sh", "nix/package.nix", "flake.nix", "flake.lock", "README.md"):
         expect_pre_decision(
             repo,
             "guard-trusted-specs.sh",
@@ -705,7 +712,7 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
 
     # Test `gov-1-test` governance tier
     git(repo, "checkout", "-b", "gov-1-test")
-    for allowed_on_gov in (".agents/hooks.json", ".github/CODEOWNERS", "AGENTS.md", "Makefile", "lake-manifest.json", "specs/traceability.json"):
+    for allowed_on_gov in (".agents/hooks.json", ".github/CODEOWNERS", "AGENTS.md", "Makefile", "lake-manifest.json", "lean-toolchain", "flake.nix", "flake.lock", "specs/traceability.json"):
         expect_pre_decision(
             repo,
             "guard-trusted-specs.sh",
@@ -845,6 +852,30 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
     with open(proof_p, "wb") as f:
         f.write(orig_proof)
 
+    # Verify check-proof-axioms.sh fails closed when PATH and HOME have no lean/lake toolchain
+    no_lean_bin = os.path.join(tmp_root, "no-lean-bin")
+    no_lean_home = os.path.join(tmp_root, "no-lean-home")
+    os.makedirs(no_lean_bin, exist_ok=True)
+    os.makedirs(no_lean_home, exist_ok=True)
+    for req_tool, src_bin in (
+        ("bash", shutil.which("bash") or "/bin/bash"),
+        ("env", shutil.which("env") or "/usr/bin/env"),
+        ("python3", sys.executable),
+    ):
+        os.symlink(src_bin, os.path.join(no_lean_bin, req_tool))
+    for missing_mode in ("strict", "rfc"):
+        rc_nolean, _, err_nolean = run_script(
+            repo,
+            "check-proof-axioms.sh",
+            missing_mode,
+            env_override={"PATH": no_lean_bin, "HOME": no_lean_home},
+        )
+        assert_true(
+            rc_nolean != 0 and "not found; refusing to silently skip kernel verification" in err_nolean,
+            f"check-proof-axioms.sh {missing_mode} fails closed when lean/lake are absent from PATH and HOME",
+            err_nolean,
+        )
+
     # =========================================================================
     # Group 6: check-traceability.sh Manifest, Case, Symlinks & --strict
     # =========================================================================
@@ -910,6 +941,13 @@ with tempfile.TemporaryDirectory(prefix="forge-sec-gates-") as tmp_root:
     impl_bytes = b"pub fn valid(n: u64) -> bool { n == n }\n"
     with open(impl_p, "wb") as f:
         f.write(impl_bytes)
+
+    rc_rfc_unset, _, err_rfc_unset = run_script(repo, "check-traceability.sh", "--rfc")
+    assert_true(
+        rc_rfc_unset == 0,
+        "check-traceability --rfc (check-drift-rfc) allows UNSET impl_file/impl_sha256 even when src/ has files",
+        err_rfc_unset,
+    )
 
     rc_strict_unset, _, _ = run_script(repo, "check-traceability.sh", "--strict")
     assert_true(rc_strict_unset != 0, "check-traceability --strict rejects UNSET impl_hash when src/ has files")

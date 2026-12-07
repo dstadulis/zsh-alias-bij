@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Stop Hook: Statelessly verifies (zero `cd`) that all worktrees belonging to
 # this repository (including untracked files, symlinks, and submodules) have no
 # uncommitted or untracked state at turn end, while ignoring unrelated parent
