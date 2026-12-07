@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 SHELL := /bin/bash
 
-.PHONY: help build test lint spec-rfc proof-strict check-drift check-drift-rfc gen-vectors lift-code test-security check-all
+.PHONY: help build test lint spec-rfc proof-strict check-drift check-drift-rfc gen-vectors lift-code test-security check-all install uninstall verify-install verify-bisect
 
 override PROJECT_CONFIG := .agents/project.json
 
@@ -69,6 +69,10 @@ help:
 		"  make build           - Syntax-check zsh/bash implementation and test scripts (static dispatch)" \
 		"  make test            - Run conformance vector schema check and zsh test suite" \
 		"  make lint            - Verify zero symlinks in src/ and syntax-check zsh/bash files" \
+		"  make install         - Idempotently link unix-aliases into Oh My Zsh and update .zshrc" \
+		"  make uninstall       - Safely unlink verified unix-aliases symlink and clean .zshrc" \
+		"  make verify-install  - Read-only live verification of OMZ symlink, .zshrc, 0-byte load, 7+19 aliases, and pipelines" \
+		"  make verify-bisect   - Read-only per-commit git archive bisect replay running make lint + test across history" \
 		"  make spec-rfc        - Phase 1 Gate: Check specs/ (sorry placeholders allowed, non-blocking)" \
 		"  make proof-strict    - Phase 2 Merge Gate: Verify proofs/ with zero sorry/admit/axiom" \
 		"  make check-drift-rfc - Phase 1 Drift Gate: Verify spec hashes (UNSET impl allowed) + vectors" \
@@ -288,3 +292,194 @@ test-security:
 
 check-all: test-security lint build test check-drift proof-strict
 	@printf '%s\n' "[check-all] All security, lint, build, test, drift, and strict formal proof gates PASSED."
+
+install:
+	@set -euo pipefail; \
+	if [ -L scripts/install.sh ] || [ ! -f scripts/install.sh ]; then \
+		printf '%s\n' "[install] ERROR: scripts/install.sh must exist and be a regular non-symlink file" >&2; \
+		exit 1; \
+	fi; \
+	bash scripts/install.sh
+
+uninstall:
+	@set -euo pipefail; \
+	if [ -L scripts/uninstall.sh ] || [ ! -f scripts/uninstall.sh ]; then \
+		printf '%s\n' "[uninstall] ERROR: scripts/uninstall.sh must exist and be a regular non-symlink file" >&2; \
+		exit 1; \
+	fi; \
+	bash scripts/uninstall.sh
+
+verify-install:
+	@set -euo pipefail; \
+	if [ -n "$${ZSH_BIN:-}" ] && [ -f "$${ZSH_BIN}" ] && [ -x "$${ZSH_BIN}" ]; then \
+		zsh_bin="$${ZSH_BIN}"; \
+	elif command -v zsh >/dev/null 2>&1; then \
+		zsh_bin="$$(command -v zsh)"; \
+	else \
+		printf '%s\n' "[verify-install] ERROR: zsh executable not found on PATH (or ZSH_BIN)" >&2; \
+		exit 1; \
+	fi; \
+	omz_dir="$${ZSH:-$${HOME}/.oh-my-zsh}"; \
+	custom_dir="$${ZSH_CUSTOM:-$${omz_dir}/custom}"; \
+	zshrc_file="$${ZDOTDIR:-$${HOME}}/.zshrc"; \
+	omz_clip="$${omz_dir}/lib/clipboard.zsh"; \
+	target_link="$${custom_dir}/plugins/unix-aliases"; \
+	expected_src="$(CURDIR)/src/plugins/unix-aliases"; \
+	installed_entry="$${target_link}/unix-aliases.plugin.zsh"; \
+	if [ ! -L "$$target_link" ]; then \
+		printf '[verify-install] ERROR: %s is missing or not a symbolic link\n' "$$target_link" >&2; \
+		exit 1; \
+	fi; \
+	if ! python3 -c 'import os, sys; sys.exit(0 if os.path.realpath(sys.argv[1]) == os.path.realpath(sys.argv[2]) else 1)' "$$target_link" "$$expected_src"; then \
+		printf '[verify-install] ERROR: Symlink %s canonical target does not match %s\n' "$$target_link" "$$expected_src" >&2; \
+		exit 1; \
+	fi; \
+	if [ ! -f "$$installed_entry" ] || [ -L "$$installed_entry" ]; then \
+		printf '[verify-install] ERROR: Installed plugin entry %s is missing or a symbolic link\n' "$$installed_entry" >&2; \
+		exit 1; \
+	fi; \
+	printf '  [PASS] Verified canonical plugin symlink: %s -> %s\n' "$$target_link" "$$expected_src"; \
+	if [ ! -f "$$zshrc_file" ]; then \
+		printf '[verify-install] ERROR: Missing .zshrc file: %s\n' "$$zshrc_file" >&2; \
+		exit 1; \
+	fi; \
+	rc_check=0; \
+	python3 -c 'import re, sys; c = chr(35); clean = "\n".join(l.split(c, 1)[0] for l in open(sys.argv[1], encoding="utf-8").read().splitlines()); blocks = re.findall(r"^[ \t]*plugins\+?=\(([^)]*)\)", clean, flags=re.MULTILINE); hits = [t for b in blocks for t in re.findall(r"[^\s()]+", b)].count("unix-aliases"); sys.exit(0 if hits == 1 else (2 if hits > 1 else 1))' "$$zshrc_file" || rc_check=$$?; \
+	if [ "$$rc_check" -ne 0 ]; then \
+		printf '[verify-install] ERROR: Expected unix-aliases once in active plugins=(...) of %s (status=%d)\n' "$$zshrc_file" "$$rc_check" >&2; \
+		exit 1; \
+	fi; \
+	printf '  [PASS] Verified unix-aliases registered once in active plugins=(...) of %s\n' "$$zshrc_file"; \
+	vtmp="$$(mktemp -d "$${TMPDIR:-/tmp}/aliases-verify-install.XXXXXX")"; \
+	trap 'rm -rf -- "$$vtmp"' EXIT; \
+	"$$zsh_bin" -fc 'if [[ -f "$$1" ]]; then source "$$1"; fi; source "$$2"' zsh_p10k "$$omz_clip" "$$installed_entry" >"$$vtmp/load.out" 2>"$$vtmp/load.err"; \
+	if [ -s "$$vtmp/load.out" ] || [ -s "$$vtmp/load.err" ]; then \
+		printf '%s\n' "[verify-install] ERROR: Sourcing OMZ lib/clipboard.zsh + installed plugin emitted non-zero stdout/stderr bytes" >&2; \
+		exit 1; \
+	fi; \
+	printf '%s\n' "  [PASS] Clean zsh load (OMZ lib/clipboard.zsh + installed plugin) emitted 0 stdout/stderr bytes"; \
+	printf '%s\n' \
+		'emulate -L zsh' \
+		'setopt err_exit nounset pipe_fail aliases' \
+		'zmodload zsh/parameter 2>/dev/null || true' \
+		'typeset omz_clip="$$1"' \
+		'typeset plugin_entry="$$2"' \
+		'typeset work_tmp="$$3"' \
+		'typeset -a exp_cmd=(B D F O Q R Z)' \
+		'typeset -a exp_glob=(A C E G H I J K L M N P S T U V W X Y)' \
+		'typeset -a all_az=(A B C D E F G H I J K L M N O P Q R S T U V W X Y Z)' \
+		'if [[ -f "$${omz_clip}" ]]; then source "$${omz_clip}"; fi' \
+		'source "$${plugin_entry}"' \
+		'typeset -i cmd_az=0 glob_az=0 overlap=0' \
+		'typeset k' \
+		'for k in "$${all_az[@]}"; do' \
+		'  if [[ -n "$${aliases[$$k]+x}" ]]; then cmd_az=$$(( cmd_az + 1 )); fi' \
+		'  if [[ -n "$${galiases[$$k]+x}" ]]; then glob_az=$$(( glob_az + 1 )); fi' \
+		'  if [[ -n "$${aliases[$$k]+x}" && -n "$${galiases[$$k]+x}" ]]; then overlap=$$(( overlap + 1 )); fi' \
+		'done' \
+		'for k in "$${(@k)aliases}"; do' \
+		'  if [[ -n "$${galiases[$$k]+x}" ]]; then overlap=$$(( overlap + 1 )); fi' \
+		'done' \
+		'if [[ $${cmd_az} -ne 7 || $${glob_az} -ne 19 || $${overlap} -ne 0 ]]; then' \
+		'  print -u2 -- "[verify-install] ERROR: Expected 7 aliases + 19 galiases (0 overlap); got cmd=$${cmd_az} glob=$${glob_az} overlap=$${overlap}"' \
+		'  exit 1' \
+		'fi' \
+		'for k in "$${exp_cmd[@]}"; do' \
+		'  if [[ -z "$${aliases[$$k]+x}" || -n "$${galiases[$$k]+x}" ]]; then print -u2 -- "[verify-install] ERROR: Command alias $${k} invalid"; exit 1; fi' \
+		'done' \
+		'for k in "$${exp_glob[@]}"; do' \
+		'  if [[ -z "$${galiases[$$k]+x}" || -n "$${aliases[$$k]+x}" ]]; then print -u2 -- "[verify-install] ERROR: Global alias $${k} invalid"; exit 1; fi' \
+		'done' \
+		'typeset out_suw out_h out_j out_p out_q out_i out_y out_m' \
+		'out_suw="$$(LC_ALL=C printf '\''b\na\nb\nc\na\n'\'' S U W)"' \
+		'if [[ "$${out_suw//[[:space:]]/}" != "3" ]]; then print -u2 -- "[verify-install] ERROR: S/U/W smoke check failed: $${out_suw}"; exit 1; fi' \
+		'out_h="$$(LC_ALL=C printf '\''line1\nline2\nline3\n'\'' H -n 2)"' \
+		'if [[ "$${out_h}" != $$'\''line1\nline2'\'' ]]; then print -u2 -- "[verify-install] ERROR: H smoke check failed: $${out_h}"; exit 1; fi' \
+		'out_j="$$(LC_ALL=C printf '\''{"k":"v","n":26}\n'\'' J -r '\''.k + ":" + (.n|tostring)'\'')"' \
+		'if [[ "$${out_j}" != "v:26" ]]; then print -u2 -- "[verify-install] ERROR: J smoke check failed: $${out_j}"; exit 1; fi' \
+		'export PARALLEL_HOME="$${work_tmp}/parallel-home"' \
+		'mkdir -p -- "$${PARALLEL_HOME}"' \
+		'out_p="$$(LC_ALL=C printf '\''x\ny\n'\'' P --will-cite -k echo p:{})"' \
+		'if [[ "$${out_p}" != $$'\''p:x\np:y'\'' ]]; then print -u2 -- "[verify-install] ERROR: P smoke check failed: $${out_p}"; exit 1; fi' \
+		'out_q="$$(Q true)"' \
+		'if [[ -n "$${out_q}" ]]; then print -u2 -- "[verify-install] ERROR: Q smoke check failed: $${out_q}"; exit 1; fi' \
+		'out_i="$$(LC_ALL=C printf '\''hello\n'\'' I tr a-z A-Z)"' \
+		'if [[ "$${out_i}" != "HELLO" ]]; then print -u2 -- "[verify-install] ERROR: I smoke check failed: $${out_i}"; exit 1; fi' \
+		'out_y="$$(LC_ALL=C printf '\''tool: yq\ncount: 26\n'\'' Y -r '\''.tool + ":" + (.count|tostring)'\'')"' \
+		'if [[ "$${out_y}" != "yq:26" ]]; then print -u2 -- "[verify-install] ERROR: Y smoke check failed: $${out_y}"; exit 1; fi' \
+		'out_m="$$(LC_ALL=C printf '\''k,v\na,1\nb,2\n'\'' M --icsv --ojson cat J -r '\''.[] | .k + "=" + (.v|tostring)'\'')"' \
+		'if [[ "$${out_m}" != $$'\''a=1\nb=2'\'' ]]; then print -u2 -- "[verify-install] ERROR: M smoke check failed: $${out_m}"; exit 1; fi' \
+		> "$$vtmp/verify.zsh"; \
+	"$$zsh_bin" -n "$$vtmp/verify.zsh"; \
+	"$$zsh_bin" -f "$$vtmp/verify.zsh" "$$omz_clip" "$$installed_entry" "$$vtmp"; \
+	printf '%s\n' "  [PASS] Verified exact 7 aliases + 19 galiases = 26 disjoint A-Z aliases" \
+		"  [PASS] Verified live pipeline smoke checks (S, U, W, H, J, P, Q, I, Y, M)" \
+		"[verify-install] Live Oh My Zsh installation verification PASSED."
+
+verify-bisect:
+	@set -euo pipefail; \
+	if [ -n "$${ZSH_BIN:-}" ] && [ -f "$${ZSH_BIN}" ] && [ -x "$${ZSH_BIN}" ]; then \
+		zsh_bin="$${ZSH_BIN}"; \
+	elif command -v zsh >/dev/null 2>&1; then \
+		zsh_bin="$$(command -v zsh)"; \
+	else \
+		printf '%s\n' "[verify-bisect] ERROR: zsh executable not found on PATH (or ZSH_BIN)" >&2; \
+		exit 1; \
+	fi; \
+	git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { \
+		printf '%s\n' "[verify-bisect] ERROR: Must be run inside a git repository" >&2; \
+		exit 1; \
+	}; \
+	bisect_root="$$(mktemp -d "$${TMPDIR:-/tmp}/aliases-bisect.XXXXXX")"; \
+	trap 'rm -rf -- "$$bisect_root"' EXIT; \
+	total=0; \
+	passed=0; \
+	failed=0; \
+	printf '%s\n' "[verify-bisect] Replaying full linear commit history via git archive..."; \
+	while IFS= read -r sha; do \
+		[ -z "$$sha" ] && continue; \
+		total=$$((total + 1)); \
+		cdir="$$bisect_root/c-$$total"; \
+		mkdir -p -- "$$cdir"; \
+		subj="$$(git show -s --format='%h %s' "$$sha")"; \
+		if ! git archive "$$sha" | tar -x -C "$$cdir"; then \
+			printf '  [FAIL] %s (git archive extraction failed)\n' "$$subj" >&2; \
+			failed=$$((failed + 1)); \
+			rm -rf -- "$$cdir"; \
+			continue; \
+		fi; \
+		if [ -f "$$cdir/Makefile" ] && [ ! -L "$$cdir/Makefile" ]; then \
+			if $(MAKE) -C "$$cdir" -f Makefile --no-print-directory lint >/dev/null 2>&1 \
+				&& $(MAKE) -C "$$cdir" -f Makefile --no-print-directory test >/dev/null 2>&1; then \
+				printf '  [PASS] %s (make lint + test)\n' "$$subj"; \
+				passed=$$((passed + 1)); \
+			else \
+				printf '  [FAIL] %s (make lint + test)\n' "$$subj" >&2; \
+				failed=$$((failed + 1)); \
+			fi; \
+		else \
+			ok=1; \
+			while IFS= read -r -d '' zf; do \
+				if ! "$$zsh_bin" -n "$$zf" >/dev/null 2>&1; then ok=0; fi; \
+			done < <(find "$$cdir" -type f -name '*.zsh' -print0); \
+			while IFS= read -r -d '' sf; do \
+				if ! bash -n "$$sf" >/dev/null 2>&1; then ok=0; fi; \
+			done < <(find "$$cdir" -type f -name '*.sh' -print0); \
+			if [ "$$ok" -eq 1 ]; then \
+				printf '  [PASS] %s (pre-Makefile syntax check)\n' "$$subj"; \
+				passed=$$((passed + 1)); \
+			else \
+				printf '  [FAIL] %s (pre-Makefile syntax check)\n' "$$subj" >&2; \
+				failed=$$((failed + 1)); \
+			fi; \
+		fi; \
+		rm -rf -- "$$cdir"; \
+	done < <(git rev-list --reverse HEAD --); \
+	if [ "$$total" -eq 0 ]; then \
+		printf '%s\n' "[verify-bisect] ERROR: No commits found on HEAD" >&2; \
+		exit 1; \
+	fi; \
+	printf '[verify-bisect] %d/%d passed, %d failed\n' "$$passed" "$$total" "$$failed"; \
+	if [ "$$failed" -ne 0 ] || [ "$$passed" -ne "$$total" ]; then \
+		exit 1; \
+	fi

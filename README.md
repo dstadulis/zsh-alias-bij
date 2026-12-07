@@ -71,14 +71,15 @@ cat service.yaml Y '.endpoints' H -n 20
 
 ### 1. Oh My Zsh (Recommended Automated Installer)
 
-Use [`scripts/install.sh`](./scripts/install.sh) to link `src/plugins/unix-aliases` into `${ZSH_CUSTOM:-${ZSH:-$HOME/.oh-my-zsh}/custom}/plugins/unix-aliases` and atomically register `unix-aliases` in your `.zshrc` `plugins=(...)` list (preserving a one-time `.zshrc.unix-aliases.bak` backup via race-free `0600` `mktemp` writes without altering permissions on pre-existing user directories):
+Run `make install` (or [`scripts/install.sh`](./scripts/install.sh) directly) to link `src/plugins/unix-aliases` into `${ZSH_CUSTOM:-${ZSH:-$HOME/.oh-my-zsh}/custom}/plugins/unix-aliases` and atomically register `unix-aliases` in your `.zshrc` `plugins=(...)` list (preserving a one-time `.zshrc.unix-aliases.bak` backup via race-free `0600` `mktemp` writes without altering permissions on pre-existing user directories), then verify the live installation with `make verify-install`:
 
 ```bash
+# Install idempotently (safe to re-run) and verify live Oh My Zsh setup
+make install
+make verify-install
+
 # Preview changes without modifying any files
 ./scripts/install.sh --dry-run
-
-# Install idempotently (safe to re-run)
-./scripts/install.sh
 
 # Link plugin only without touching ~/.zshrc
 ./scripts/install.sh --no-zshrc
@@ -87,11 +88,13 @@ Use [`scripts/install.sh`](./scripts/install.sh) to link `src/plugins/unix-alias
 ./scripts/install.sh --zsh-custom "$HOME/.oh-my-zsh/custom" --zshrc "$HOME/.zshrc"
 ```
 
-To uninstall safely, run [`scripts/uninstall.sh`](./scripts/uninstall.sh). Before unlinking, it verifies both `[ -L "$target" ]` and that the canonical symlink target matches exact `<repo>/src/plugins/unix-aliases` (refusing to remove non-symlink directories or foreign symlinks), then atomically removes `unix-aliases` from `.zshrc`:
+To uninstall safely, run `make uninstall` (or [`scripts/uninstall.sh`](./scripts/uninstall.sh)). Before unlinking, it verifies both `[ -L "$target" ]` and that the canonical symlink target matches exact `<repo>/src/plugins/unix-aliases` (refusing to remove non-symlink directories or foreign symlinks), then atomically removes `unix-aliases` from `.zshrc`:
 
 ```bash
+make uninstall
+
+# Or preview uninstallation first without modifying files
 ./scripts/uninstall.sh --dry-run
-./scripts/uninstall.sh
 ```
 
 ### 2. Manual Sourcing (Standalone / Any Zsh Framework)
@@ -169,6 +172,10 @@ This repository enforces **AlphaProof Code (~1% Trusted Spec vs. ~99% Untrusted 
 
 ```bash
 make check-all        # Run test-security, lint, build, test, check-drift, and proof-strict
+make verify-bisect    # Replay every commit via git archive in mktemp -d running make lint + test
+make install          # Idempotently link unix-aliases into Oh My Zsh and update .zshrc
+make verify-install   # Read-only check of OMZ symlink, .zshrc, 0-byte load, 7+19 aliases, and pipelines
+make uninstall        # Safely unlink verified unix-aliases symlink and clean .zshrc
 make test-security    # Run 267 adversarial hook, TCB, merge, proof, and traceability checks
 make lint             # Verify zero symlinks in src/, zsh -n on src/ & tests/, bash -n on scripts/
 make build            # Syntax-verify all .zsh files in src/ & tests/ and .sh files in scripts/
