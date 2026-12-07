@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 {
-  description = "Formally verified 26-letter uppercase A-Z Unix utility Oh My Zsh alias bijection";
+  description = "Formally verified A-Z Zsh pipeline composition bijection (7 starters + 19 global pipes)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -33,9 +33,9 @@
           bundle = import ./nix/default.nix { inherit pkgs; };
         in
         {
-          default = bundle.zsh-alphabij;
-          zsh-alphabij = bundle.zsh-alphabij;
-          zsh-alphabij-env = bundle.zsh-alphabij-env;
+          default = bundle.zsh-alias-bij;
+          zsh-alias-bij = bundle.zsh-alias-bij;
+          zsh-alias-bij-env = bundle.zsh-alias-bij-env;
         }
       );
 
@@ -46,19 +46,19 @@
         in
         {
           default = pkgs.mkShell {
-            name = "zsh-alphabij-dev";
+            name = "zsh-alias-bij-dev";
             packages = [
               pkgs.zsh
               pkgs.bash
               pkgs.python3
-              bundle.zsh-alphabij
+              bundle.zsh-alias-bij
             ] ++ bundle.runtimePackages;
           };
         }
       );
 
       overlays.default = final: _prev: {
-        zsh-alphabij = final.callPackage ./nix/package.nix { };
+        zsh-alias-bij = final.callPackage ./nix/package.nix { };
       };
     };
 }

@@ -4,9 +4,10 @@
 let
   inherit (pkgs) lib;
 
-  zsh-alphabij = pkgs.callPackage ./package.nix { };
+  zsh-alias-bij = pkgs.callPackage ./package.nix { };
 
-  # Complete 26-tool canonical Unix utility set for the A-Z bijection:
+  # Complete 26-tool canonical Unix utility set for the A-Z bijection
+  # powering pipe-free Zsh pipeline composition (7 starters + 19 global pipes):
   #   A: gawk       (awk)
   #   B: bat        (bat)
   #   C, O:         macOS built-in pbcopy/pbpaste; Linux wl-clipboard/xclip/xsel
@@ -50,17 +51,17 @@ let
       pkgs.xsel
     ];
 
-  zsh-alphabij-env = pkgs.buildEnv {
-    name = "zsh-alphabij-env-0.1.0";
-    paths = [ zsh-alphabij ] ++ runtimePackages;
+  zsh-alias-bij-env = pkgs.buildEnv {
+    name = "zsh-alias-bij-env-0.1.0";
+    paths = [ zsh-alias-bij ] ++ runtimePackages;
     ignoreCollisions = false;
   };
 in
 {
   inherit
-    zsh-alphabij
-    zsh-alphabij-env
+    zsh-alias-bij
+    zsh-alias-bij-env
     runtimePackages
     ;
-  default = zsh-alphabij;
+  default = zsh-alias-bij;
 }
