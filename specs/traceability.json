@@ -8,8 +8,8 @@
       "spec_sha256": "28bf17ef3f8fe7cf123926862f38d215fd0d2b50270dd24de2b524cbf0505173",
       "proof_file": "proofs/UnixAliases/BijectionProofs.lean",
       "vector_file": "tests/vectors/unix_az_vectors.json",
-      "impl_file": "UNSET",
-      "impl_sha256": "UNSET"
+      "impl_file": "src/plugins/unix-aliases/unix-aliases.plugin.zsh",
+      "impl_sha256": "6071d097ba3e93734ba6d3d532d3a7a5172c4a298e137e4d76c0bba45947ce80"
     }
   ]
 }
