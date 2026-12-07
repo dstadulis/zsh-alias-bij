@@ -186,13 +186,9 @@ test:
 	if [ -L tests/test_zsh_alias_bij.zsh ]; then \
 		printf '%s\n' "[test] ERROR: Symlinked test runner tests/test_zsh_alias_bij.zsh is forbidden" >&2; \
 		exit 1; \
-	elif [ -f tests/test_zsh_alias_bij.zsh ]; then \
+	fi; \
+	if [ -f tests/test_zsh_alias_bij.zsh ]; then \
 		"$$zsh_bin" tests/test_zsh_alias_bij.zsh; \
-	elif [ -L tests/test_zsh_alphabij.zsh ]; then \
-		printf '%s\n' "[test] ERROR: Symlinked test runner tests/test_zsh_alphabij.zsh is forbidden" >&2; \
-		exit 1; \
-	elif [ -f tests/test_zsh_alphabij.zsh ]; then \
-		"$$zsh_bin" tests/test_zsh_alphabij.zsh; \
 	else \
 		printf '%s\n' "[test] Conformance vector schema verified (tests/test_zsh_alias_bij.zsh not yet present)."; \
 	fi
